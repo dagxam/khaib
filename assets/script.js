@@ -1,0 +1,20 @@
+(()=>{'use strict';
+const nav=document.getElementById('navigation');
+const toggle=document.querySelector('.menu-btn');
+const dialog=document.getElementById('briefDialog');
+const status=document.getElementById('briefStatus');
+const form=document.getElementById('briefForm');
+const year=document.getElementById('year');
+if(year)year.textContent=new Date().getFullYear();
+const closeMenu=()=>{nav?.classList.remove('open');toggle?.setAttribute('aria-expanded','false');toggle?.setAttribute('aria-label','Открыть меню')};
+toggle?.addEventListener('click',()=>{const open=!nav.classList.contains('open');nav.classList.toggle('open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Закрыть меню':'Открыть меню')});
+nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
+document.addEventListener('click',e=>{if(!nav?.contains(e.target)&&!toggle?.contains(e.target))closeMenu()});
+document.querySelectorAll('[data-brief]').forEach(b=>b.addEventListener('click',()=>{closeMenu();status.textContent='';if(dialog?.showModal)dialog.showModal();else dialog?.setAttribute('open','')}));
+document.querySelector('.close-dialog')?.addEventListener('click',()=>dialog?.close());
+dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+form?.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;const data=new FormData(form);
+const request=['Заявка с сайта KHAIBULAEV WEB STUDIO','Имя: '+String(data.get('name')||'').trim(),'Контакт: '+String(data.get('contact')||'').trim(),'Услуга: '+String(data.get('service')||'').trim(),'Описание: '+String(data.get('message')||'').trim()].join('\n');
+try{await navigator.clipboard.writeText(request);status.textContent='Текст заявки скопирован. Отправка на сервер пока не подключена.'}catch{status.textContent='Копирование недоступно в этом браузере. Выделите текст заявки ниже и скопируйте вручную.';let area=document.getElementById('copyFallback');if(!area){area=document.createElement('textarea');area.id='copyFallback';area.setAttribute('aria-label','Текст заявки для копирования');area.rows=6;area.style.width='100%';status.after(area)}area.value=request;area.focus();area.select()}
+});
+})();
