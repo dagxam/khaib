@@ -1,0 +1,72 @@
+name: Deploy khaib.ru (FTPS)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: khaib-ru-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish static site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@v4
+
+      - name: Verify FTPS deployment configuration
+        id: config
+        shell: bash
+        env:
+          FTP_HOST: ${{ secrets.KHAIB_FTP_HOST }}
+          FTP_USERNAME: ${{ secrets.KHAIB_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.KHAIB_FTP_PASSWORD }}
+          FTP_REMOTE_DIR: ${{ vars.KHAIB_FTP_REMOTE_DIR }}
+        run: |
+          if [[ -z "$FTP_HOST" || -z "$FTP_USERNAME" || -z "$FTP_PASSWORD" || -z "$FTP_REMOTE_DIR" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deployment not configured::Set KHAIB_FTP_HOST, KHAIB_FTP_USERNAME, KHAIB_FTP_PASSWORD secrets and KHAIB_FTP_REMOTE_DIR variable. No files were uploaded."
+            exit 0
+          fi
+          if [[ "$FTP_REMOTE_DIR" != /* || "$FTP_REMOTE_DIR" != */ || "$FTP_REMOTE_DIR" == *'..'* ]]; then
+            echo "::error title=Invalid FTPS target::KHAIB_FTP_REMOTE_DIR must be an absolute FTP directory starting and ending with / and must not contain '..'."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare web root (never include secrets or repo metadata)
+        if: steps.config.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ./site-deploy/assets
+          find . -maxdepth 1 -type f -name '*.html' -exec cp {} ./site-deploy/ \;
+          cp -a ./assets/. ./site-deploy/assets/
+          for file in robots.txt sitemap.xml favicon.ico manifest.webmanifest; do
+            if [[ -f "$file" ]]; then cp "$file" ./site-deploy/; fi
+          done
+          test -s ./site-deploy/index.html
+          test -s ./site-deploy/assets/style.css
+          test -s ./site-deploy/assets/script.js
+
+      - name: Upload to khaib.ru by encrypted FTPS
+        if: steps.config.outputs.ready == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.KHAIB_FTP_HOST }}
+          username: ${{ secrets.KHAIB_FTP_USERNAME }}
+          password: ${{ secrets.KHAIB_FTP_PASSWORD }}
+          protocol: ftps
+          port: ${{ vars.KHAIB_FTP_PORT || 21 }}
+          local-dir: ./site-deploy/
+          server-dir: ${{ vars.KHAIB_FTP_REMOTE_DIR }}
+          dangerous-clean-slate: false
+          log-level: minimal
