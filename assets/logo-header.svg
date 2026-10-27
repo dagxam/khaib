@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="360" viewBox="0 0 1900 360" role="img" aria-labelledby="title">
+<title id="title">KH — KHAIBULAEV WEB STUDIO</title>
+<defs>
+ <linearGradient id="bronze" x1=".1" y1="0" x2=".76" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff4d6"/><stop offset=".15" stop-color="#f0be85"/><stop offset=".37" stop-color="#f8d3a1"/><stop offset=".6" stop-color="#bb7844"/><stop offset=".81" stop-color="#dba16b"/><stop offset="1" stop-color="#69402d"/></linearGradient>
+ <linearGradient id="letters" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe7b5"/><stop offset=".22" stop-color="#d6a269"/><stop offset=".52" stop-color="#f1bc80"/><stop offset=".88" stop-color="#9e6539"/><stop offset="1" stop-color="#e5b988"/></linearGradient>
+ <filter id="shadow" x="-10%" y="-16%" width="135%" height="145%"><feDropShadow dx="6" dy="9" stdDeviation="5" flood-color="#000" flood-opacity=".78"/><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ad6a2e" flood-opacity=".34"/></filter>
+</defs>
+<g transform="translate(20 22)" filter="url(#shadow)" stroke="#6d3b1b" stroke-width="4" stroke-linejoin="miter">
+<path d="M0 0H104V310H0Z" fill="url(#bronze)"/><path d="M105 150L258 0H367L173 167Z" fill="url(#bronze)"/><path d="M106 164L178 192L340 310H222Z" fill="url(#bronze)"/>
+<path d="M477 0H573V310H477V222H300L231 155L300 87H477Z" fill="url(#bronze)"/>
+<path d="M104 151L168 185L106 236Z" fill="#ab764a" opacity=".74"/>
+</g>
+<g fill="url(#letters)" stroke="#6e452a" stroke-width="2.4" paint-order="stroke fill" filter="url(#shadow)">
+<text x="654" y="206" font-family="Montserrat, Arial, Helvetica, sans-serif" font-weight="800" font-size="99" letter-spacing="12" textLength="1224" lengthAdjust="spacingAndGlyphs">KHAIBULAEV</text>
+<path d="M656 277H886M1640 277H1872" stroke="#dcaa76" stroke-width="7" fill="none"/>
+<text x="933" y="297" font-family="Montserrat, Arial, Helvetica, sans-serif" font-weight="600" font-size="62" letter-spacing="22" textLength="667" lengthAdjust="spacingAndGlyphs">WEB STUDIO</text>
+</g>
+</svg>
