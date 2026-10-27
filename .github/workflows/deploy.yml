@@ -36,8 +36,8 @@ jobs:
             echo "::notice title=Deployment not configured::Set KHAIB_FTP_HOST, KHAIB_FTP_USERNAME, KHAIB_FTP_PASSWORD secrets and KHAIB_FTP_REMOTE_DIR variable. No files were uploaded."
             exit 0
           fi
-          if [[ "$FTP_REMOTE_DIR" != /* || "$FTP_REMOTE_DIR" != */ || "$FTP_REMOTE_DIR" == *'..'* ]]; then
-            echo "::error title=Invalid FTPS target::KHAIB_FTP_REMOTE_DIR must be an absolute FTP directory starting and ending with / and must not contain '..'."
+          if [[ "$FTP_REMOTE_DIR" != */ || "$FTP_REMOTE_DIR" == *'..'* || "$FTP_REMOTE_DIR" == *'\\'* ]]; then
+            echo "::error title=Invalid FTPS target::KHAIB_FTP_REMOTE_DIR must end with / and must not contain '..' or backslashes."
             exit 1
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
