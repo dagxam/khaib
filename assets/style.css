@@ -9,3 +9,11 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 
 .brand-avatar{width:58px;height:68px;object-fit:cover;object-position:center top;filter:contrast(1.12);flex:none}.service-icon{display:inline-flex;align-items:center;justify-content:center;filter:none!important}.service-icon svg{stroke:#eab377;min-width:34px;min-height:34px}.service-box:nth-child(2) .service-icon{font-size:inherit}@media(max-width:760px){.brand-avatar{width:42px;height:55px}}
+
+
+/* Brand lockup: the full KH / KHAIBULAEV / WEB STUDIO logo replaces the old avatar + text. */
+.brand{display:flex;align-items:center;flex:0 1 auto;min-width:0;gap:0}
+.brand-logo{display:block;width:clamp(275px,25vw,380px);max-width:100%;height:auto;max-height:74px;object-fit:contain;object-position:left center;filter:drop-shadow(0 0 7px rgba(201,139,77,.12))}
+@media(max-width:1320px){.brand-logo{width:clamp(250px,27vw,350px)}}
+@media(max-width:760px){.header-inner{gap:10px}.brand-logo{width:min(290px,calc(100vw - 110px));max-height:64px}}
+@media(max-width:420px){.brand-logo{width:min(245px,calc(100vw - 96px))}}
