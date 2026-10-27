@@ -29,11 +29,11 @@ jobs:
           FTP_HOST: ${{ secrets.KHAIB_FTP_HOST }}
           FTP_USERNAME: ${{ secrets.KHAIB_FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.KHAIB_FTP_PASSWORD }}
-          FTP_REMOTE_DIR: ${{ vars.KHAIB_FTP_REMOTE_DIR }}
+          FTP_REMOTE_DIR: ${{ vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR }}
         run: |
           if [[ -z "$FTP_HOST" || -z "$FTP_USERNAME" || -z "$FTP_PASSWORD" || -z "$FTP_REMOTE_DIR" ]]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::error title=Deployment not configured::Set KHAIB_FTP_HOST, KHAIB_FTP_USERNAME, KHAIB_FTP_PASSWORD secrets and KHAIB_FTP_REMOTE_DIR variable. No files were uploaded."
+            echo "::error title=Deployment not configured::Set KHAIB_FTP_HOST, KHAIB_FTP_USERNAME, KHAIB_FTP_PASSWORD secrets and KHAIB_FTP_REMOTE_DIR as a repository Variable or Secret. No files were uploaded."
             exit 1
           fi
           if [[ "$FTP_REMOTE_DIR" != */ || "$FTP_REMOTE_DIR" == *'..'* || "$FTP_REMOTE_DIR" == *'\\'* ]]; then
@@ -67,6 +67,6 @@ jobs:
           protocol: ftps
           port: ${{ vars.KHAIB_FTP_PORT || 21 }}
           local-dir: ./site-deploy/
-          server-dir: ${{ vars.KHAIB_FTP_REMOTE_DIR }}
+          server-dir: ${{ vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR }}
           dangerous-clean-slate: false
           log-level: minimal
