@@ -33,8 +33,8 @@ jobs:
         run: |
           if [[ -z "$FTP_HOST" || -z "$FTP_USERNAME" || -z "$FTP_PASSWORD" || -z "$FTP_REMOTE_DIR" ]]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Deployment not configured::Set KHAIB_FTP_HOST, KHAIB_FTP_USERNAME, KHAIB_FTP_PASSWORD secrets and KHAIB_FTP_REMOTE_DIR variable. No files were uploaded."
-            exit 0
+            echo "::error title=Deployment not configured::Set KHAIB_FTP_HOST, KHAIB_FTP_USERNAME, KHAIB_FTP_PASSWORD secrets and KHAIB_FTP_REMOTE_DIR variable. No files were uploaded."
+            exit 1
           fi
           if [[ "$FTP_REMOTE_DIR" != */ || "$FTP_REMOTE_DIR" == *'..'* || "$FTP_REMOTE_DIR" == *'\\'* ]]; then
             echo "::error title=Invalid FTPS target::KHAIB_FTP_REMOTE_DIR must end with / and must not contain '..' or backslashes."
