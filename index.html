@@ -10,6 +10,12 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://khaib.ru/">
 <title>KHAIBULAEV WEB STUDIO — Профессиональные веб-решения</title>
+<link rel="canonical" href="https://khaib.ru/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:site_name" content="KHAIBULAEV WEB STUDIO">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:image" content="https://khaib.ru/assets/hero.webp">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="./assets/kh.svg">
 <link rel="stylesheet" href="./assets/style.css">
 <script defer src="./assets/script.js"></script>
@@ -19,7 +25,7 @@
 <header class="header" id="top">
   <div class="header-inner">
     <a class="brand" href="#top" aria-label="KHAIBULAEV Web Studio — главная">
-      <img class="brand-logo" src="./assets/logo-header.svg" alt="KH — KHAIBULAEV WEB STUDIO" width="380" height="72" decoding="async">
+      <img class="brand-logo" src="./assets/logo-khaibulaev-original.webp" alt="KH — KHAIBULAEV WEB STUDIO" width="940" height="203" fetchpriority="high" decoding="async">
     </a>
     <nav class="nav" id="navigation" aria-label="Главное меню">
       <a href="#top" class="current">Главная</a><a href="#services">Услуги</a><a href="#projects">Наши работы</a><a href="#about">О студии</a><a href="#contacts">Контакты</a>
@@ -69,9 +75,34 @@
     <div class="section-header"><span class="eyebrow">01 / НАШИ УСЛУГИ</span><h2>Цифровые решения<br><em>под ваши задачи.</em></h2><p>От разработки концепции до запуска и последующего развития проекта.</p></div>
     <div class="detail-grid"><article><span>01</span><h3>Сайты и магазины</h3><p>Корпоративные сайты, страницы услуг, интернет-магазины и личные портфолио.</p></article><article><span>02</span><h3>Платформы и CMS</h3><p>Образовательные платформы, административные панели и веб-сервисы.</p></article><article><span>03</span><h3>UI/UX и брендинг</h3><p>Логотипы, фирменный стиль, дизайн-системы и продуманные интерфейсы.</p></article><article><span>04</span><h3>Поддержка</h3><p>Улучшение скорости, адаптивности, сопровождение и развитие функциональности.</p></article></div>
   </section>
-  <section class="content-section portfolio-extra" id="portfolio">
-    <div class="section-header"><span class="eyebrow">02 / ПОРТФОЛИО</span><h2>Работа, которая<br><em>говорит за себя.</em></h2><p>Выше представлены действующие проекты разных направлений. Нажмите на любой, чтобы посмотреть его сайт.</p></div>
-    <div class="portfolio-note"><span>01 — 04</span><p>Образование / СМИ / Игры / Цифровые продукты</p><a href="#projects">Смотреть работы ↗</a></div>
+  <section class="content-section portfolio-extra" id="portfolio" aria-labelledby="portfolio-title">
+    <div class="section-header"><span class="eyebrow">02 / ПОРТФОЛИО</span><h2 id="portfolio-title">Работа, которая<br><em>говорит за себя.</em></h2><p>Четыре разных направления: от образовательных платформ до интерактивных сервисов. Выберите категорию и откройте проект.</p></div>
+    <div class="portfolio-filters" role="group" aria-label="Фильтр проектов">
+      <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">Все проекты</button>
+      <button class="filter-btn" type="button" data-filter="education" aria-pressed="false">Образование</button>
+      <button class="filter-btn" type="button" data-filter="media" aria-pressed="false">Медиа</button>
+      <button class="filter-btn" type="button" data-filter="games" aria-pressed="false">Игры</button>
+      <button class="filter-btn" type="button" data-filter="apps" aria-pressed="false">Приложения</button>
+    </div>
+    <div class="portfolio-grid" id="portfolio-grid">
+      <article class="portfolio-card" data-category="education">
+        <a href="https://urovia.ru/" target="_blank" rel="noopener noreferrer" class="portfolio-image" aria-label="Открыть образовательную платформу UROVIA"><img src="./assets/project1.webp" alt="Визуализация интерфейса образовательной платформы UROVIA" loading="lazy" width="320" height="190"></a>
+        <div class="portfolio-content"><span class="portfolio-kind">01 / ОБРАЗОВАНИЕ</span><h3>UROVIA</h3><p>Цифровая платформа для заданий, тестирования и работы с результатами обучения.</p><a href="https://urovia.ru/" target="_blank" rel="noopener noreferrer" class="portfolio-link">Перейти к проекту <span aria-hidden="true">↗</span></a></div>
+      </article>
+      <article class="portfolio-card" data-category="media">
+        <a href="https://akhikhan.ru/" target="_blank" rel="noopener noreferrer" class="portfolio-image" aria-label="Открыть сетевое издание АХИХАН"><img src="./assets/project2.webp" alt="Визуализация интерфейса сетевого издания АХИХАН" loading="lazy" width="320" height="190"></a>
+        <div class="portfolio-content"><span class="portfolio-kind">02 / МЕДИА</span><h3>АХИХАН</h3><p>Сетевое издание с новостями, материалами, медиагалереями и редакционными инструментами.</p><a href="https://akhikhan.ru/" target="_blank" rel="noopener noreferrer" class="portfolio-link">Перейти к проекту <span aria-hidden="true">↗</span></a></div>
+      </article>
+      <article class="portfolio-card" data-category="games">
+        <a href="https://game.dagstudio.ru/" target="_blank" rel="noopener noreferrer" class="portfolio-image" aria-label="Открыть исламскую викторину"><img src="./assets/project-islam-quiz.svg" alt="Иллюстрация исламской викторины с вопросами и ответами" loading="lazy" width="320" height="190"></a>
+        <div class="portfolio-content"><span class="portfolio-kind">03 / ИНТЕРАКТИВ</span><h3>Исламская викторина</h3><p>Игра с вопросами и вариантами ответов на тему ислама.</p><a href="https://game.dagstudio.ru/" target="_blank" rel="noopener noreferrer" class="portfolio-link">Перейти к проекту <span aria-hidden="true">↗</span></a></div>
+      </article>
+      <article class="portfolio-card" data-category="apps">
+        <a href="https://pl.dagstudio.ru/" target="_blank" rel="noopener noreferrer" class="portfolio-image" aria-label="Открыть DAGSTUDIO PLAYER"><img src="./assets/project4.webp" alt="Визуализация интерфейса музыкального плеера DAGSTUDIO PLAYER" loading="lazy" width="320" height="190"></a>
+        <div class="portfolio-content"><span class="portfolio-kind">04 / ВЕБ-ПРИЛОЖЕНИЯ</span><h3>DAGSTUDIO PLAYER</h3><p>Музыкальный веб-плеер с адаптивным интерфейсом и подборками треков.</p><a href="https://pl.dagstudio.ru/" target="_blank" rel="noopener noreferrer" class="portfolio-link">Перейти к проекту <span aria-hidden="true">↗</span></a></div>
+      </article>
+    </div>
+    <p class="portfolio-count" id="portfolio-count" aria-live="polite">Показано 4 проекта</p>
   </section>
   <section class="content-section about" id="about"><div class="about-copy"><span class="eyebrow">03 / О СТУДИИ</span><h2>Технологии.<br>Эстетика.<br><em>Характер.</em></h2><p>KHAIBULAEV — авторская веб-студия, где визуальный стиль сочетается с технической реализацией. Создаём проекты с акцентом на понятный интерфейс, адаптивность и задачи клиента.</p><button class="btn btn-outline" type="button" data-brief>Обсудить ваш проект <span>↗</span></button></div><div class="about-monogram" aria-hidden="true"><img src="./assets/kh.svg" alt=""></div></section>
   <section class="content-section process"><div class="section-header"><span class="eyebrow">04 / ПРОЦЕСС</span><h2>От идеи<br><em>до результата.</em></h2></div><div class="steps"><div><span>01</span><b>Обсуждение</b><p>Цели, аудитория, структура проекта.</p></div><div><span>02</span><b>Дизайн</b><p>Концепция, прототипы, интерфейсы.</p></div><div><span>03</span><b>Разработка</b><p>Вёрстка, функциональность, тестирование.</p></div><div><span>04</span><b>Запуск</b><p>Подготовка к публикации и поддержка.</p></div></div></section>

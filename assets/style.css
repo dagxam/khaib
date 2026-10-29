@@ -17,3 +17,30 @@
 @media(max-width:1320px){.brand-logo{width:clamp(250px,27vw,350px)}}
 @media(max-width:760px){.header-inner{gap:10px}.brand-logo{width:min(290px,calc(100vw - 110px));max-height:64px}}
 @media(max-width:420px){.brand-logo{width:min(245px,calc(100vw - 96px))}}
+
+/* KHAIB v2: original photographic lockup and portfolio case studies. */
+.brand-logo{width:clamp(265px,26vw,388px);max-height:80px;aspect-ratio:940 / 203;object-fit:contain;object-position:left center}
+@media(max-width:1320px){.brand-logo{width:clamp(245px,28vw,345px)}}
+@media(max-width:760px){.brand-logo{width:min(285px,calc(100vw - 106px));max-height:64px}}
+@media(max-width:420px){.brand-logo{width:min(241px,calc(100vw - 94px))}}
+.portfolio-filters{display:flex;flex-wrap:wrap;gap:9px;margin:2px 0 27px}
+.filter-btn{border:1px solid rgba(231,179,117,.4);color:#d4c8b9;background:#1b1713;border-radius:100px;padding:12px 20px;line-height:1.2;font-size:12px;transition:background .25s,color .25s,border-color .25s}
+.filter-btn:is(:hover,.active){background:#dfae7b;color:#1a120d;border-color:#dfae7b}
+.portfolio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+.portfolio-card{min-width:0;display:flex;flex-direction:column;overflow:hidden;background:#0e0d0c;border:1px solid rgba(218,168,110,.27);border-radius:13px;transition:transform .24s,border-color .24s}
+.portfolio-card[hidden]{display:none!important}
+.portfolio-card:hover{transform:translateY(-5px);border-color:rgba(242,186,122,.75)}
+.portfolio-image{display:flex;align-items:center;justify-content:center;min-height:197px;padding:15px 10px;background:radial-gradient(ellipse at 45% 45%,#32271d,#0c0c0c 68%);border-bottom:1px solid rgba(218,168,110,.2)}
+.portfolio-image img{width:100%;max-width:285px;height:171px;object-fit:contain}
+.portfolio-content{display:flex;flex-direction:column;flex:1;gap:12px;padding:25px 22px 23px}
+.portfolio-kind{font-size:10px;letter-spacing:.15em;color:#d4a16b}
+.portfolio-content h3{margin:0;font:700 18px/1.3 Montserrat,Arial,sans-serif;overflow-wrap:anywhere}
+.portfolio-content p{color:#c9bfb4;font-size:12px;line-height:1.7;margin:0;flex:1}
+.portfolio-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:14px;margin-top:7px;border-top:1px solid rgba(218,168,110,.25);color:#e8b47c;font-size:12px}
+.portfolio-link:hover{color:#fff0d5}
+.portfolio-link span{font-size:19px}
+.portfolio-count{text-align:right;margin:17px 2px 0;color:#a99a8b;font-size:11px}
+@media(max-width:1100px){.portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.portfolio-grid{grid-template-columns:1fr;gap:12px}.portfolio-image{min-height:175px}.portfolio-content{padding:20px}.portfolio-filters{gap:8px}.filter-btn{padding:10px 13px;font-size:11px}}
+@media(min-width:1061px){.nav.open{position:absolute;right:36px;top:78px;width:265px;height:auto;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:13px 23px;background:#120e0c;border:1px solid #9e714c;border-radius:10px;box-shadow:0 23px 54px #000b;z-index:40}.nav.open a{padding:16px 0;border-bottom:1px solid #3e2e23}.nav.open a::after{display:none}}
+@media(prefers-reduced-motion:reduce){.portfolio-card,.filter-btn{transition:none}}
