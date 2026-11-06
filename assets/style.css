@@ -129,3 +129,11 @@
 .foot-logo img{display:block;width:100%;max-width:340px;height:auto;object-fit:contain}
 @media(max-width:760px){.foot-logo{flex:0 1 230px}.foot-logo img{max-width:230px}.about-monogram img{width:min(78%,330px)}}
 @media(max-width:480px){.foot-logo{flex:0 1 190px}.foot-logo img{max-width:190px}}
+
+/* Final monogram and compact footer lockup, 2026-11-06. */
+.about-monogram{overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.about-monogram img{display:block;width:min(72%,355px);height:auto;max-height:70%;object-fit:contain;object-position:center;filter:drop-shadow(0 0 25px rgba(204,136,75,.20));}
+.footer .foot-logo{display:inline-flex;align-items:center;flex:0 0 264px;width:264px;max-width:calc(100vw - 48px);min-width:0;}
+.footer .foot-logo img{display:block;width:100%;max-width:264px;height:auto;object-fit:contain;object-position:left center;}
+@media(max-width:760px){.about-monogram img{width:min(72%,300px)}.footer .foot-logo{flex-basis:220px;width:220px}.footer .foot-logo img{max-width:220px}}
+@media(max-width:480px){.about-monogram img{width:min(72%,265px)}.footer .foot-logo{flex-basis:190px;width:190px}.footer .foot-logo img{max-width:190px}}
