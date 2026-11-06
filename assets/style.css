@@ -99,3 +99,25 @@
 @media(max-width:1060px){.hero-aside{display:none}}
 @media(max-width:760px){.hero-art{width:130%;right:-17%;top:30%;height:75%;background-position:60% center;-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 20%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0%,#000 20%,#000 70%,transparent 100%)}.hero-wash{background:linear-gradient(180deg,#090909 0%,rgba(9,9,9,.96) 32%,rgba(9,9,9,.12) 58%,#090909 100%)}.hero h1{font-size:clamp(45px,9.5vw,74px)}}
 @media(max-width:420px){.hero-art{top:36%;height:68%;right:-15%}.hero h1{font-size:clamp(36px,10vw,48px)}}
+
+/* Responsive art direction for the new 2:1 cinematic KHAIB hero. */
+.hero{min-height:620px;height:clamp(620px,50vw,780px);background:#090909;isolation:isolate}
+.hero-art{inset:0!important;width:100%!important;height:100%!important;background-image:url('./hero.webp?v=20261106')!important;background-size:cover!important;background-position:50% 46%!important;background-repeat:no-repeat!important;opacity:1!important;filter:none!important;-webkit-mask-image:none!important;mask-image:none!important}
+.hero-wash{inset:0!important;background:linear-gradient(90deg,rgba(7,8,9,.97) 0%,rgba(7,8,9,.9) 18%,rgba(7,8,9,.68) 33%,rgba(7,8,9,.15) 55%,transparent 74%),linear-gradient(180deg,rgba(8,8,9,.2),transparent 30%,transparent 62%,#090909 100%)!important}
+.hero-inner{min-height:inherit}
+.hero-copy{top:clamp(42px,5vw,75px);max-width:min(690px,62%)}
+.hero h1{font-size:clamp(54px,6.4vw,100px);line-height:1.08;overflow-wrap:normal}
+.hero-aside{z-index:2}
+.benefits{bottom:34px;gap:clamp(16px,2.6vw,40px);flex-wrap:wrap}
+.services-quick{padding:14px 0 24px;margin-top:-1px;background:#090909}
+.services-grid{gap:14px}
+.service-box{min-height:115px;background:linear-gradient(145deg,rgba(24,21,18,.97),rgba(8,8,9,.97));border-color:rgba(221,166,107,.34);box-shadow:0 12px 36px #0006}
+.project-item strong{white-space:normal;overflow-wrap:anywhere}
+.content-section{background-image:radial-gradient(ellipse at 90% 0%,rgba(210,133,69,.045),transparent 55%)}
+.detail-grid article{border-radius:12px;transition:transform .25s,border-color .25s}
+.detail-grid article:hover{transform:translateY(-4px);border-color:#d7a36c}
+@media(min-width:1700px){.hero{height:740px}.hero-art{background-position:50% 42%!important}.hero-wash{background:linear-gradient(90deg,#08090a 0%,rgba(8,9,10,.88) 20%,rgba(8,9,10,.52) 37%,transparent 61%),linear-gradient(180deg,transparent 0%,transparent 65%,#090909 100%)!important}}
+@media(max-width:1100px){.hero{min-height:660px;height:660px}.hero-art{background-position:59% 50%!important}.hero-wash{background:linear-gradient(90deg,#090909 0%,rgba(9,9,9,.89) 28%,rgba(9,9,9,.22) 72%),linear-gradient(180deg,transparent 50%,#090909 100%)!important}.hero-copy{max-width:75%}.services-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero h1{font-size:clamp(46px,7.5vw,76px)}}
+@media(max-width:760px){.hero{height:auto;min-height:820px}.hero-inner{min-height:820px}.hero-art{inset:0!important;width:100%!important;height:100%!important;background-size:auto 76%!important;background-position:64% bottom!important}.hero-wash{background:linear-gradient(180deg,#090909 0%,rgba(9,9,9,.98) 22%,rgba(9,9,9,.63) 41%,rgba(9,9,9,.15) 60%,#090909 98%)!important}.hero-copy{left:12px;right:12px;max-width:none;top:35px}.hero h1{font-size:clamp(40px,9vw,64px);letter-spacing:-.07em}.hero-sub{font-size:clamp(20px,4.2vw,31px);letter-spacing:.28em}.hero h2{font-size:clamp(12px,2.8vw,15px)}.benefits{left:12px;right:12px;bottom:24px;gap:12px 22px}.benefits>div{white-space:normal;min-width:calc(50% - 15px)}.services-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.service-box{min-height:105px}.projects-showcase{gap:12px}}
+@media(max-width:480px){.hero{min-height:790px}.hero-inner{min-height:790px}.hero-art{background-size:auto 65%!important;background-position:63% 84%!important}.hero-copy{top:24px}.hero h1{font-size:clamp(34px,9.4vw,47px)}.hero-sub{font-size:clamp(18px,4.5vw,23px);letter-spacing:.18em}.hero-buttons{width:100%;max-width:300px}.hero-buttons .btn{width:100%;min-width:0}.services-grid{grid-template-columns:1fr}.service-box{min-height:84px}.benefits{bottom:19px}.benefits>div{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.service-box,.detail-grid article{transition:none}}
