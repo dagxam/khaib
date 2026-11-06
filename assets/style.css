@@ -121,3 +121,11 @@
 @media(max-width:760px){.hero{height:auto;min-height:820px}.hero-inner{min-height:820px}.hero-art{inset:0!important;width:100%!important;height:100%!important;background-size:auto 76%!important;background-position:64% bottom!important}.hero-wash{background:linear-gradient(180deg,#090909 0%,rgba(9,9,9,.98) 22%,rgba(9,9,9,.63) 41%,rgba(9,9,9,.15) 60%,#090909 98%)!important}.hero-copy{left:12px;right:12px;max-width:none;top:35px}.hero h1{font-size:clamp(40px,9vw,64px);letter-spacing:-.07em}.hero-sub{font-size:clamp(20px,4.2vw,31px);letter-spacing:.28em}.hero h2{font-size:clamp(12px,2.8vw,15px)}.benefits{left:12px;right:12px;bottom:24px;gap:12px 22px}.benefits>div{white-space:normal;min-width:calc(50% - 15px)}.services-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.service-box{min-height:105px}.projects-showcase{gap:12px}}
 @media(max-width:480px){.hero{min-height:790px}.hero-inner{min-height:790px}.hero-art{background-size:auto 65%!important;background-position:63% 84%!important}.hero-copy{top:24px}.hero h1{font-size:clamp(34px,9.4vw,47px)}.hero-sub{font-size:clamp(18px,4.5vw,23px);letter-spacing:.18em}.hero-buttons{width:100%;max-width:300px}.hero-buttons .btn{width:100%;min-width:0}.services-grid{grid-template-columns:1fr}.service-box{min-height:84px}.benefits{bottom:19px}.benefits>div{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.service-box,.detail-grid article{transition:none}}
+
+/* Approved brand assets: exact KH monogram in About; full lockup in footer. */
+.about-monogram{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.about-monogram img{display:block;width:min(76%,420px);height:auto;max-height:70%;object-fit:contain;filter:drop-shadow(0 0 24px rgba(195,116,58,.2))}
+.foot-logo{display:inline-flex;align-items:center;flex:0 1 340px;min-width:0;line-height:1}
+.foot-logo img{display:block;width:100%;max-width:340px;height:auto;object-fit:contain}
+@media(max-width:760px){.foot-logo{flex:0 1 230px}.foot-logo img{max-width:230px}.about-monogram img{width:min(78%,330px)}}
+@media(max-width:480px){.foot-logo{flex:0 1 190px}.foot-logo img{max-width:190px}}
