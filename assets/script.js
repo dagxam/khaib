@@ -16,11 +16,32 @@ filterButtons.forEach(button=>button.addEventListener('click',()=>{
  if(portfolioCount)portfolioCount.textContent='Показано '+count+' '+(count===1?'проект':count>=2&&count<=4?'проекта':'проектов');
 }));
 if(year)year.textContent=new Date().getFullYear();
-const closeMenu=()=>{nav?.classList.remove('open');toggle?.setAttribute('aria-expanded','false');toggle?.setAttribute('aria-label','Открыть меню')};
-toggle?.addEventListener('click',()=>{const open=!nav.classList.contains('open');nav.classList.toggle('open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Закрыть меню':'Открыть меню')});
-nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
-document.addEventListener('click',e=>{if(!nav?.contains(e.target)&&!toggle?.contains(e.target))closeMenu()});
+const scrim=document.querySelector('.menu-scrim');
+const closeMenu=({restoreFocus=false}={})=>{
+  const wasOpen=nav?.classList.contains('open');
+  nav?.classList.remove('open');
+  document.body.classList.remove('menu-open');
+  toggle?.setAttribute('aria-expanded','false');
+  toggle?.setAttribute('aria-label','Открыть меню');
+  if(restoreFocus&&wasOpen)toggle?.focus();
+};
+toggle?.addEventListener('click',()=>{
+  const opening=!nav?.classList.contains('open');
+  nav?.classList.toggle('open',opening);
+  document.body.classList.toggle('menu-open',opening&&window.innerWidth<=1060);
+  toggle.setAttribute('aria-expanded',String(opening));
+  toggle.setAttribute('aria-label',opening?'Закрыть меню':'Открыть меню');
+  if(opening)nav?.querySelector('a')?.focus({preventScroll:true});
+});
+scrim?.addEventListener('click',()=>closeMenu());
+nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>closeMenu()));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeMenu({restoreFocus:true});
+});
+document.addEventListener('click',e=>{
+  if(!nav?.contains(e.target)&&!toggle?.contains(e.target)&&!scrim?.contains(e.target))closeMenu();
+});
+window.addEventListener('resize',()=>{if(window.innerWidth>1060)closeMenu()});
 document.querySelectorAll('[data-brief]').forEach(b=>b.addEventListener('click',()=>{closeMenu();status.textContent='';if(dialog?.showModal)dialog.showModal();else dialog?.setAttribute('open','')}));
 document.querySelector('.close-dialog')?.addEventListener('click',()=>dialog?.close());
 dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
