@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: control
+      POSTGRES_USER: control
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - control_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U control -d control"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://control:${POSTGRES_PASSWORD}@db:5432/control
+      CONTROL_SESSION_SECRET: ${CONTROL_SESSION_SECRET:?Set CONTROL_SESSION_SECRET}
+      CONTROL_PASSWORD_HASH: ${CONTROL_PASSWORD_HASH:?Set CONTROL_PASSWORD_HASH}
+      CONTROL_COOKIE_SECURE: ${CONTROL_COOKIE_SECURE:-1}
+    ports:
+      - "127.0.0.1:8765:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  control_db:
