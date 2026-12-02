@@ -9,7 +9,7 @@ class Core(unittest.TestCase):
         self.assertTrue(verify_password("example-password-long", stored))
         self.assertFalse(verify_password("incorrect", stored))
     def test_session(self):
-        with patch.dict(os.environ, {"CONTROL_SESSION_SECRET":"s"*64, "CONTROL_PASSWORD_HASH":"test"}):
+        with patch.dict(os.environ, {"CONTROL_SESSION_SECRET":"s"*64}):
             session = new_session(True)
             token = sign(session)
             self.assertEqual(read_session(token), session)

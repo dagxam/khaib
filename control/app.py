@@ -23,7 +23,8 @@ from fastapi.staticfiles import StaticFiles
 ROOT = Path(__file__).resolve().parent
 KINDS = {"site": "Сайт", "app": "Приложение", "service": "Веб-сервис", "bot": "Бот", "other": "Другое"}
 STATUSES = {"active": "В работе", "development": "Разработка", "paused": "Приостановлен", "archived": "Архив"}
-COOKIE = "khaib_control_session"
+COOKIE = "khaib_saas_session"
+PLANS = {"starter": ("Старт", 5), "pro": ("Профи", 25), "studio": ("Студия", 100)}
 TTL = 8 * 3600
 attempts = defaultdict(deque)
 lock = Lock()
@@ -47,8 +48,7 @@ def verify_password(password, stored):
 
 def key():
     secret = os.environ["CONTROL_SESSION_SECRET"]
-    # A password rotation also invalidates all previously signed sessions.
-    return hashlib.sha256((secret + ":" + os.environ["CONTROL_PASSWORD_HASH"]).encode()).digest()
+    return hashlib.sha256(secret.encode()).digest()
 
 def sign(payload):
     raw = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode()
@@ -68,8 +68,8 @@ def read_session(token):
     except (ValueError, TypeError, KeyError):
         return None
 
-def new_session(auth=False):
-    return {"auth": auth, "csrf": secrets.token_urlsafe(32), "exp": int(time.time()) + (TTL if auth else 1800)}
+def new_session(auth=False, user_id=None, sid=None):
+    return {"auth": auth, "uid": user_id, "sid": sid, "csrf": secrets.token_urlsafe(32), "exp": int(time.time()) + (TTL if auth else 1800)}
 
 def attach(response, session):
     response.set_cookie(COOKIE, sign(session), max_age=TTL if session["auth"] else 1800,
@@ -114,17 +114,29 @@ def db():
 
 @asynccontextmanager
 async def lifespan(app):
-    if len(os.environ.get("CONTROL_SESSION_SECRET", "")) < 32 or not re.fullmatch(r"[0-9a-f]{32}:[0-9a-f]{128}", os.environ.get("CONTROL_PASSWORD_HASH", "")):
-        raise RuntimeError("Configure CONTROL_SESSION_SECRET and CONTROL_PASSWORD_HASH before startup.")
+    if len(os.environ.get("CONTROL_SESSION_SECRET", "")) < 32:
+        raise RuntimeError("Configure CONTROL_SESSION_SECRET before startup.")
     with db() as conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS projects (
+        conn.execute("""CREATE TABLE IF NOT EXISTS control_accounts (
             id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            email VARCHAR(254) UNIQUE NOT NULL, password_hash TEXT NOT NULL,
+            plan VARCHAR(20) NOT NULL CHECK (plan IN ('starter','pro','studio')),
+            paid_until TIMESTAMPTZ NOT NULL, enabled BOOLEAN NOT NULL DEFAULT true)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS control_sessions (
+            token_hash CHAR(64) PRIMARY KEY, account_id BIGINT NOT NULL REFERENCES control_accounts(id) ON DELETE CASCADE,
+            expires_at TIMESTAMPTZ NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS tenant_projects (
+            id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            account_id BIGINT NOT NULL REFERENCES control_accounts(id),
             name VARCHAR(120) NOT NULL, kind VARCHAR(20) NOT NULL, status VARCHAR(20) NOT NULL,
             url VARCHAR(500) NOT NULL DEFAULT '', repo VARCHAR(200) NOT NULL DEFAULT '',
             notes TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT now())""")
-        conn.execute("""CREATE TABLE IF NOT EXISTS audit_log (
-            id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, action TEXT NOT NULL,
-            project_id BIGINT, detail TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS tenant_audit (
+            id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, account_id BIGINT NOT NULL REFERENCES control_accounts(id),
+            action TEXT NOT NULL, project_id BIGINT, detail TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now())""")
+        conn.execute("CREATE INDEX IF NOT EXISTS tenant_projects_account_idx ON tenant_projects(account_id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS tenant_audit_account_idx ON tenant_audit(account_id,id DESC)")
     yield
 
 app = FastAPI(title="KHAIB CONTROL", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -146,9 +158,9 @@ def page(title, content, session=None, active=""):
     if session and session["auth"]:
         nav = f"""<aside class="sidebar"><a class="brand" href="/"><span class="mark">KH</span><span>KHAIB<small>CONTROL CENTER</small></span></a>
         <p class="nav-label">УПРАВЛЕНИЕ</p><nav><a class="{'selected' if active=='home' else ''}" href="/">Обзор и проекты</a>
-        <a class="{'selected' if active=='new' else ''}" href="/projects/new">Добавить проект</a><a class="{'selected' if active=='audit' else ''}" href="/audit">Журнал действий</a></nav>
+        <a class="{'selected' if active=='new' else ''}" href="/projects/new">Добавить проект</a><a class="{'selected' if active=='audit' else ''}" href="/audit">Журнал действий</a><a class="{'selected' if active=='plan' else ''}" href="/subscription">Подписка</a></nav>
         <p class="nav-label">ИНТЕГРАЦИИ · В РАЗРАБОТКЕ</p><nav class="disabled"><span>Мониторинг</span><span>Серверы и хостинг</span><span>GitHub и деплой</span><span>Резервные копии</span><span>Приложения и APK</span><span>Безопасность</span></nav>
-        <div class="account"><strong>Администратор</strong><form method="post" action="/logout"><input type="hidden" name="csrf" value="{e(session['csrf'])}"><button class="quiet" type="submit">Выйти</button></form></div></aside>"""
+        <div class="account"><strong>Мой аккаунт</strong><form method="post" action="/logout"><input type="hidden" name="csrf" value="{e(session['csrf'])}"><button class="quiet" type="submit">Выйти</button></form></div></aside>"""
     return HTMLResponse(f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{e(title)} · KHAIB CONTROL</title><link rel="stylesheet" href="/static/style.css"></head><body class="{'workspace' if nav else 'login-page'}">{nav}<main id="main">{content}</main></body></html>""")
 
 def error(message, status=400):
@@ -157,12 +169,12 @@ def error(message, status=400):
     return response
 
 def login_page(session, message=""):
-    return page("Вход", f"""<section class="login panel"><div class="brand"><span class="mark">KH</span><span>KHAIB<small>CONTROL CENTER</small></span></div><p class="eyebrow">ЗАКРЫТАЯ ПАНЕЛЬ УПРАВЛЕНИЯ</p><h1>Добро пожаловать.</h1><p>Войдите в единый центр управления проектами.</p>{f'<p class="error">{e(message)}</p>' if message else ''}<form method="post" action="/login"><input type="hidden" name="csrf" value="{e(session['csrf'])}"><label>Пароль администратора<input type="password" name="password" required maxlength="1024" autocomplete="current-password"></label><button type="submit" class="button primary">Войти в панель →</button></form></section>""")
+    return page("Вход", f"""<section class="login panel"><div class="brand"><span class="mark">KH</span><span>KHAIB<small>CONTROL CENTER</small></span></div><p class="eyebrow">ЗАКРЫТАЯ ПАНЕЛЬ УПРАВЛЕНИЯ</p><h1>Добро пожаловать.</h1><p>Войдите в единый центр управления проектами.</p>{f'<p class="error">{e(message)}</p>' if message else ''}<form method="post" action="/login"><input type="hidden" name="csrf" value="{e(session['csrf'])}"><label>Email<input type="email" name="email" required maxlength="254" autocomplete="username"></label><label>Пароль<input type="password" name="password" required maxlength="1024" autocomplete="current-password"></label><button type="submit" class="button primary">Войти в панель →</button></form></section>""")
 
 @app.get("/login")
 def login(request: Request):
     session = get_session(request)
-    if session and session["auth"]:
+    if logged(request):
         return RedirectResponse("/", status_code=303)
     session = new_session()
     return attach(login_page(session), session)
@@ -188,27 +200,50 @@ async def login_submit(request: Request):
         if len(queue) >= 5:
             return error("Слишком много попыток. Повторите через 15 минут.", 429)
         queue.append(now)
-    if not verify_password(str(form.get("password", "")), os.environ["CONTROL_PASSWORD_HASH"]):
-        response = login_page(session, "Неверный пароль.")
+    email = str(form.get("email","")).strip().lower()
+    with db() as conn:
+        account = conn.execute("SELECT * FROM control_accounts WHERE email=%s AND enabled", (email,)).fetchone()
+    # Perform scrypt even for unknown accounts to reduce user enumeration by timing.
+    dummy = "0"*32 + ":" + "0"*128
+    valid = verify_password(str(form.get("password","")), account["password_hash"] if account else dummy)
+    if not account or not valid:
+        response = login_page(session, "Неверный email или пароль.")
         response.status_code = 401
         return response
     with lock:
         attempts.pop(ip, None)
+    sid = secrets.token_urlsafe(32)
     with db() as conn:
-        conn.execute("INSERT INTO audit_log(action, detail) VALUES (%s,%s)", ("Вход", "Авторизация администратора"))
-    return attach(RedirectResponse("/", status_code=303), new_session(True))
+        conn.execute("DELETE FROM control_sessions WHERE expires_at <= now()")
+        conn.execute("INSERT INTO control_sessions(token_hash,account_id,expires_at) VALUES (%s,%s,now()+interval '8 hours')", (hashlib.sha256(sid.encode()).hexdigest(),account["id"]))
+        conn.execute("INSERT INTO tenant_audit(account_id,action,detail) VALUES (%s,%s,%s)", (account["id"],"Вход","Авторизация"))
+    return attach(RedirectResponse("/", status_code=303), new_session(True,account["id"],sid))
 
 @app.post("/logout")
 async def logout(request: Request):
     if not csrf_ok(get_session(request), await request.form()):
         return error("Недействительная форма.", 403)
+    session = logged(request)
+    if session:
+        with db() as conn:
+            conn.execute("DELETE FROM control_sessions WHERE token_hash=%s AND account_id=%s",(hashlib.sha256(session["sid"].encode()).hexdigest(),session["uid"]))
     response = RedirectResponse("/login", status_code=303)
     response.delete_cookie(COOKIE, path="/", secure=os.getenv("CONTROL_COOKIE_SECURE", "1") != "0", httponly=True, samesite="strict")
     return response
 
 def logged(request):
     session = get_session(request)
-    return session if session and session["auth"] else None
+    if not session or not session.get("auth") or not isinstance(session.get("uid"),int) or not isinstance(session.get("sid"),str):
+        return None
+    with db() as conn:
+        account = conn.execute("""SELECT a.id,a.email,a.plan,a.paid_until,(a.paid_until>now()) AS paid
+            FROM control_accounts a JOIN control_sessions s ON s.account_id=a.id
+            WHERE a.id=%s AND a.enabled AND s.token_hash=%s AND s.expires_at>now()""",
+            (session["uid"],hashlib.sha256(session["sid"].encode()).hexdigest())).fetchone()
+    if not account:
+        return None
+    session["account"] = account
+    return session
 
 def redirect_login():
     return RedirectResponse("/login", status_code=303)
@@ -226,7 +261,7 @@ def dashboard(request: Request, q: str = "", kind: str = "", status: str = ""):
     if not session:
         return redirect_login()
     with db() as conn:
-        rows = conn.execute("SELECT * FROM projects ORDER BY updated_at DESC,id DESC").fetchall()
+        rows = conn.execute("SELECT * FROM tenant_projects WHERE account_id=%s ORDER BY updated_at DESC,id DESC",(session["uid"],)).fetchall()
     counts = [("Всего проектов", len(rows)), ("В работе", sum(r["status"]=="active" for r in rows)), ("В разработке", sum(r["status"]=="development" for r in rows)), ("Приложения", sum(r["kind"]=="app" for r in rows))]
     cards = "".join(f'<div class="metric panel"><small>{e(label)}</small><strong>{number}</strong></div>' for label, number in counts)
     filtered = [r for r in rows if (not q or q.casefold() in (r["name"]+" "+r["url"]+" "+r["repo"]).casefold()) and (not kind or r["kind"]==kind) and (not status or r["status"]==status)]
@@ -236,7 +271,7 @@ def dashboard(request: Request, q: str = "", kind: str = "", status: str = ""):
         items += f"""<article class="panel project"><div class="project-head"><span class="tag">{e(KINDS.get(r['kind'], r['kind']))}</span><span class="status {e(r['status'])}">{e(STATUSES.get(r['status'],r['status']))}</span></div><h2>{e(r['name'])}</h2><p class="links">{project_link(r['url'],r['url']) or 'Адрес не указан'}<br>{repo_link}</p><p>{e(r['notes'])}</p><a class="button" href="/projects/{r['id']}/edit">Управление →</a></article>"""
     if not items:
         items = '<div class="panel empty"><h2>Проекты не найдены</h2><p>Добавьте первый проект или измените параметры поиска.</p><a class="button" href="/projects/new">Добавить проект</a></div>'
-    content = f"""<header class="top"><div><p class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ / 01</p><h1>Обзор проектов</h1><p>Ваши сайты, сервисы и приложения в одном месте.</p></div><a class="button primary" href="/projects/new">+ Новый проект</a></header><div class="metrics">{cards}</div><section><div class="section-head"><h2>Все проекты</h2><span>Найдено: {len(filtered)}</span></div><form class="filters" method="get"><input aria-label="Поиск" name="q" value="{e(q)}" placeholder="Название, домен, репозиторий"><select aria-label="Тип" name="kind">{options(KINDS,kind,'Все типы')}</select><select aria-label="Статус" name="status">{options(STATUSES,status,'Все статусы')}</select><button class="button" type="submit">Найти</button></form><div class="projects">{items}</div></section><div class="notice">Статусы задаются администратором. Автоматический мониторинг, GitHub-деплой и управление APK пока не подключены.</div>"""
+    content = f"""<header class="top"><div><p class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ / 01</p><h1>Обзор проектов</h1><p>Ваши сайты, сервисы и приложения в одном месте.</p></div><a class="button primary" href="/projects/new">+ Новый проект</a></header><div class="metrics">{cards}</div><section><div class="section-head"><h2>Все проекты</h2><span>Найдено: {len(filtered)}</span></div><form class="filters" method="get"><input aria-label="Поиск" name="q" value="{e(q)}" placeholder="Название, домен, репозиторий"><select aria-label="Тип" name="kind">{options(KINDS,kind,'Все типы')}</select><select aria-label="Статус" name="status">{options(STATUSES,status,'Все статусы')}</select><button class="button" type="submit">Найти</button></form><div class="projects">{items}</div></section><div class="notice">Статусы задаются владельцем аккаунта. Автоматический мониторинг, GitHub-деплой и управление APK пока не подключены.</div>"""
     return page("Обзор", content, session, "home")
 
 def options(values, selected, all_label=None):
@@ -261,7 +296,7 @@ def edit_project(request: Request, pid: int):
     if not session:
         return redirect_login()
     with db() as conn:
-        row = conn.execute("SELECT * FROM projects WHERE id=%s",(pid,)).fetchone()
+        row = conn.execute("SELECT * FROM tenant_projects WHERE id=%s AND account_id=%s",(pid,session["uid"])).fetchone()
     return project_form(session,row) if row else error("Проект не найден.",404)
 
 async def save(request, pid=None):
@@ -282,16 +317,22 @@ async def save(request, pid=None):
         response.status_code = 400
         return response
     with db() as conn:
+        account = conn.execute("SELECT plan,(paid_until>now()) AS paid FROM control_accounts WHERE id=%s AND enabled FOR UPDATE",(session["uid"],)).fetchone()
+        if not account or not account["paid"]:
+            return error("Подписка истекла. Для изменения проектов необходимо продление.",403)
         if pid is None:
-            row = conn.execute("INSERT INTO projects(name,kind,status,url,repo,notes) VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",fields).fetchone()
+            count = conn.execute("SELECT count(*) AS n FROM tenant_projects WHERE account_id=%s",(session["uid"],)).fetchone()["n"]
+            if count >= PLANS[account["plan"]][1]:
+                return error("Достигнут лимит проектов по тарифу.",403)
+            row = conn.execute("INSERT INTO tenant_projects(account_id,name,kind,status,url,repo,notes) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",(session["uid"],*fields)).fetchone()
             pid = row["id"]
             action = "Создание"
         else:
-            row = conn.execute("UPDATE projects SET name=%s,kind=%s,status=%s,url=%s,repo=%s,notes=%s,updated_at=now() WHERE id=%s RETURNING id",(*fields,pid)).fetchone()
+            row = conn.execute("UPDATE tenant_projects SET name=%s,kind=%s,status=%s,url=%s,repo=%s,notes=%s,updated_at=now() WHERE id=%s AND account_id=%s RETURNING id",(*fields,pid,session["uid"])).fetchone()
             if not row:
                 return error("Проект не найден.",404)
             action = "Изменение"
-        conn.execute("INSERT INTO audit_log(action,project_id,detail) VALUES (%s,%s,%s)",(action,pid,fields[0]))
+        conn.execute("INSERT INTO tenant_audit(account_id,action,project_id,detail) VALUES (%s,%s,%s,%s)",(session["uid"],action,pid,fields[0]))
     return RedirectResponse("/",status_code=303)
 
 @app.post("/projects/new")
@@ -308,13 +349,44 @@ def audit(request: Request):
     if not session:
         return redirect_login()
     with db() as conn:
-        rows = conn.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 100").fetchall()
+        rows = conn.execute("SELECT * FROM tenant_audit WHERE account_id=%s ORDER BY id DESC LIMIT 100",(session["uid"],)).fetchall()
     items = "".join(f"<tr><td>{e(r['created_at'].strftime('%d.%m.%Y %H:%M UTC'))}</td><td>{e(r['action'])}</td><td>{e(r['detail'])}</td></tr>" for r in rows)
     return page("Журнал",f'<header class="top"><div><p class="eyebrow">АУДИТ</p><h1>Журнал действий</h1><p>Последние 100 записей.</p></div></header><section class="panel table-wrap"><table><thead><tr><th>Время</th><th>Действие</th><th>Проект / описание</th></tr></thead><tbody>{items or "<tr><td colspan=3>Записей пока нет.</td></tr>"}</tbody></table></section>',session,"audit")
 
-if __name__ == "__main__" and sys.argv[1:] == ["hash-password"]:
+@app.get("/subscription")
+def subscription(request: Request):
+    session = logged(request)
+    if not session:
+        return redirect_login()
+    account = session["account"]
+    name, limit = PLANS[account["plan"]]
+    with db() as conn:
+        count = conn.execute("SELECT count(*) AS n FROM tenant_projects WHERE account_id=%s",(session["uid"],)).fetchone()["n"]
+    state = "Активна" if account["paid"] else "Истекла — только просмотр"
+    return page("Подписка", f"""<header class="top"><div><p class="eyebrow">МОЙ АККАУНТ</p><h1>Подписка</h1><p>{e(account['email'])}</p></div></header><section class="panel"><h2>{e(name)}</h2><p>{e(state)}</p><p>Проекты: {count} из {limit}</p><p>Действует до: {e(account['paid_until'].isoformat())}</p><p>Продление пока оформляется через владельца сервиса. Онлайн-оплата не подключена.</p></section>""",session,"plan")
+
+if __name__ == "__main__":
+    import argparse
     import getpass
-    password = getpass.getpass("New administrator password (16+ characters): ")
-    if len(password) < 16:
-        raise SystemExit("Password must contain at least 16 characters.")
-    print(password_hash(password))
+    parser = argparse.ArgumentParser(description="KHAIB CONTROL account administration")
+    sub = parser.add_subparsers(dest="command",required=True)
+    for command in ("create-account","renew-account"):
+        p = sub.add_parser(command)
+        p.add_argument("email")
+        p.add_argument("--plan",choices=PLANS,required=True)
+        p.add_argument("--days",type=int,required=True)
+    args = parser.parse_args()
+    email = args.email.strip().lower()
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",email) or len(email)>254 or not 1<=args.days<=3660:
+        parser.error("Invalid email or subscription duration")
+    with db() as conn:
+        if args.command=="create-account":
+            password = getpass.getpass("New password (16+ characters): ")
+            if not 16<=len(password)<=1024 or password != getpass.getpass("Repeat password: "):
+                parser.error("Invalid or mismatched password")
+            conn.execute("INSERT INTO control_accounts(email,password_hash,plan,paid_until) VALUES (%s,%s,%s,now()+(%s * interval '1 day'))",(email,password_hash(password),args.plan,args.days))
+        else:
+            result = conn.execute("UPDATE control_accounts SET plan=%s,paid_until=GREATEST(paid_until,now())+(%s * interval '1 day') WHERE email=%s",(args.plan,args.days,email))
+            if not result.rowcount:
+                parser.error("Account not found")
+    print("Account saved.")

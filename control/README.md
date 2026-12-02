@@ -1,30 +1,27 @@
-# KHAIB CONTROL — v0.1
+# KHAIB CONTROL SaaS — v0.2 alpha
 
-Самостоятельная закрытая панель управления проектами. Публичный сайт khaib.ru и его FTPS-деплой не изменены. Целевой адрес после настройки сервера: control.khaib.ru (DNS и HTTPS пока не настроены этим коммитом).
+Independent multi-account service for project management. Staging branch control-saas, not deployed. The name, domain control.khaib.ru, stack and plan limits are proposals. No real payments are collected.
 
-## Реализовано
+## What works in source
+- Login by email and password; scrypt, signed cookies, CSRF, rate limit, revocable database sessions.
+- Each account has its own project list and audit history. Every project read/write is scoped by account_id, derived from the validated session rather than user input.
+- Subscription expiration enforced server-side on writes; expired customers retain read-only access. Plan limits (5, 25, 100 records, including archived) enforced transactionally with account row locking.
+- Operator creates and extends accounts using CLI. No public registration, password reset, payment provider or operator web console yet.
+- No real monitoring, remote access, hosting integration, GitHub tokens or deployments.
 
-- Серверный вход одного администратора; scrypt-хеш пароля, подписанные HttpOnly/SameSite cookies, CSRF, базовый лимит попыток входа (один процесс).
-- PostgreSQL: реестр сайтов, приложений, веб-сервисов и ботов; создание и редактирование, поиск, фильтры, статус «Архив».
-- Ссылки на сайты и репозитории; журнал входов и изменений.
-- Адаптивный тёмно-бронзовый интерфейс без внешних CDN.
-- Статус проектов ручной. Мониторинг, деплой, APK, 2FA, RBAC, резервное копирование и удалённый файловый менеджер не реализованы. Никаких токенов и паролей проектов в реестре хранить нельзя.
-
-## Локальный запуск и сервер
-
-Нужен Docker с Compose; обычного FTPS-хостинга недостаточно. Из каталога control:
-
-1. Создать .env из .env.example (файл игнорируется Git). Сгенерировать POSTGRES_PASSWORD и CONTROL_SESSION_SECRET отдельно командой python -c "import secrets; print(secrets.token_hex(32))". Пароль PostgreSQL должен быть URL-safe (hex рекомендуется).
-2. Собрать образ: docker compose build.
-3. Получить хеш уникального пароля администратора (минимум 16 символов): docker compose run --rm --no-deps --entrypoint python web app.py hash-password. Для первоначального запуска команды Compose обязательные переменные в .env должны быть непустыми; для CONTROL_PASSWORD_HASH временно допустим placeholder только на этапе генерации, затем обязательно заменить выводом команды. В сам пароль и хеш не добавлять кавычки/пробелы.
-4. Для локального HTTP тестирования установить CONTROL_COOKIE_SECURE=0. Для production обязательно CONTROL_COOKIE_SECURE=1.
-5. docker compose up -d. На сервере веб-приложение слушает только 127.0.0.1:8765. PostgreSQL не публикуется наружу.
-6. Для production настроить DNS control.khaib.ru, TLS reverse proxy (Nginx/Caddy), проксирование только на 127.0.0.1:8765, лимит размера запроса и внешний rate limiting. Не выставлять backend на внешний порт. Настроить доверенный IP прокси отдельно; по умолчанию контейнер доверяет заголовкам только от 127.0.0.1. В случае Docker-прокси не разрешать произвольные forwarded-заголовки. Встроенный лимитер без корректного IP прокси может ограничивать всех посетителей вместе.
-7. Проверить вход, выход, создание/редактирование проекта, CSRF, перезапуск и сохранение данных. Настроить резервные копии БД, обновление зависимостей и журналирование на сервере до подключения критичных проектов.
-
-## Тесты
-python -m unittest discover -s tests (из каталога control, после установки зависимостей). CI проверяет синтаксис и базовые функции; это не полноценный интеграционный или security-аудит. 
-
-## Следующий этап
-
-GitHub App с минимальными разрешениями, воркер мониторинга и очереди, защищённое хранилище учётных данных, 2FA, роли, подтверждение операций, резервные копии. Не включать операции деплоя и доступа к серверам до внедрения этих защит.
+## Start from a fresh database
+Use Docker Compose and a new database volume; do not reuse the single-admin alpha data without a reviewed migration. Copy .env.example to .env, set unique POSTGRES_PASSWORD and CONTROL_SESSION_SECRET using independent hex secrets of at least 32 bytes, leave CONTROL_COOKIE_SECURE=1 for HTTPS (set 0 only for local testing).
+Run docker compose up -d --build. Configure an HTTPS reverse proxy to 127.0.0.1:8765; restrict ingress, request size and rate limits; keep the database private.
+Create the first account only after the application has initialized its schema:
+docker compose exec web python app.py create-account owner@example.com --plan studio --days 365
+Create a customer:
+docker compose exec web python app.py create-account customer@example.com --plan starter --days 30
+Extend a paid period manually after confirming payment:
+docker compose exec web python app.py renew-account customer@example.com --plan pro --days 30
+Passwords are entered interactively. Never commit secrets or place them in command line arguments.
+Before production: independent tenant isolation tests (including cross-account object IDs, concurrent limits, sessions and expiration), migration strategy, backup/restore, MFA, abuse prevention, audited operator console and payment reconciliation.
+## Commercial roadmap
+Paid SaaS subscriptions; provider selection pending merchant jurisdiction, tax and business requirements. Add hosted checkout, signed webhook verification, idempotency and payment ledger, refunds, invoice/receipt integration, subscription state transitions. Never trust checkout redirects for entitlement.
+Separate account from workspace in later team release: invitations, owner/member roles, per-workspace membership and audit. Add GitHub App, job worker with egress protection, tenant-scoped secrets and monitoring before remote operations.
+## Repository separation
+Transfer control/ into a new private repository dagxam/khaib-control (suggested name) and move .github/workflows/control-ci.yml, adjusting working-directory paths. No transfer or deployment has yet occurred. The original studio main branch is unchanged by SaaS work.
