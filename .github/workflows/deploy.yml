@@ -50,6 +50,9 @@ jobs:
           mkdir -p ./site-deploy/assets
           find . -maxdepth 1 -type f -name '*.html' -exec cp {} ./site-deploy/ \;
           cp -a ./assets/. ./site-deploy/assets/
+          php -l kc-studio-entry.php
+          php -l kc-studio-guard.php
+          cp kc-studio-entry.php kc-studio-guard.php ./site-deploy/
           for file in robots.txt sitemap.xml favicon.ico manifest.webmanifest; do
             if [[ -f "$file" ]]; then cp "$file" ./site-deploy/; fi
           done
@@ -70,3 +73,61 @@ jobs:
           server-dir: ${{ endsWith(vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR, '/') && (vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR) || format('{0}/', vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR) }}
           dangerous-clean-slate: false
           log-level: minimal
+
+      - name: Verify studio PHP entry and activate owned routing
+        shell: bash
+        env:
+          FTP_HOST: ${{ secrets.KHAIB_FTP_HOST }}
+          FTP_USER: ${{ secrets.KHAIB_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.KHAIB_FTP_PASSWORD }}
+          FTP_DIR: ${{ vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR }}
+          FTP_PORT: ${{ vars.KHAIB_FTP_PORT || 21 }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 -D "$RUNNER_TEMP/studio-entry.headers" "https://khaib.ru/kc-studio-entry.php?release=$GITHUB_SHA" -o "$RUNNER_TEMP/studio-entry.html"
+          grep -iq '^X-KC-Studio-Guard: 1' "$RUNNER_TEMP/studio-entry.headers"
+          grep -Fq 'KHAIBULAEV WEB STUDIO' "$RUNNER_TEMP/studio-entry.html"
+          if grep -Fq '<?php' "$RUNNER_TEMP/studio-entry.html"; then exit 1; fi
+          remote="$FTP_DIR"
+          if [[ "$remote" == /* ]]; then remote="%2F${remote#/}"; fi
+          target="ftp://$FTP_HOST:$FTP_PORT/$remote"
+          [[ "$target" == */ ]] || target="$target/"
+          ftp=(curl --ssl-reqd --disable-epsv --silent --show-error --connect-timeout 20 --max-time 60 --user "$FTP_USER:$FTP_PASSWORD")
+          "${ftp[@]}" --fail "${target}index.html" -o "$RUNNER_TEMP/studio-original.html"
+          cmp -s index.html "$RUNNER_TEMP/studio-original.html"
+          owned=0
+          set +e
+          "${ftp[@]}" --fail "$target.htaccess" -o "$RUNNER_TEMP/studio-existing-htaccess"
+          rc=$?
+          set -e
+          if [[ "$rc" == 0 ]]; then
+            if ! cmp -s deploy/studio.htaccess "$RUNNER_TEMP/studio-existing-htaccess"; then
+              echo "::error::Existing .htaccess is not the exact managed routing file. Left untouched. Review and merge routing manually."
+              exit 1
+            fi
+          elif [[ "$rc" == 78 ]]; then
+            "${ftp[@]}" --fail --request 'LIST -a' "$target" -o "$RUNNER_TEMP/studio-directory"
+            if grep -Eq '(^|[[:space:]])\.htaccess([[:space:]]|$)' "$RUNNER_TEMP/studio-directory"; then
+              echo "::error::Existing .htaccess is listed but cannot be read. No overwrite."
+              exit 1
+            fi
+            "${ftp[@]}" --fail --upload-file deploy/studio.htaccess "$target.htaccess"
+            owned=1
+          else
+            echo "::error::Unable to establish existing routing configuration. No overwrite."
+            exit 1
+          fi
+          if ! (
+            for route in '' 'index.html'; do
+              curl --fail --silent --show-error --max-time 20 -D "$RUNNER_TEMP/studio-root.headers" "https://khaib.ru/$route?release=$GITHUB_SHA" -o "$RUNNER_TEMP/studio-root.html" &&
+              grep -iq '^X-KC-Studio-Guard: 1' "$RUNNER_TEMP/studio-root.headers" &&
+              grep -Fq 'KHAIBULAEV WEB STUDIO' "$RUNNER_TEMP/studio-root.html" || exit 1
+            done
+          ); then
+            if [[ "$owned" == 1 ]]; then
+              "${ftp[@]}" --fail --quote '-DELE .htaccess' "$target" -o /dev/null || true
+            fi
+            echo "::error::Routing verification failed. Newly installed routing rollback attempted; check live site."
+            exit 1
+          fi
+          echo "Studio root and direct index route verified via PHP. No service restriction was activated."
