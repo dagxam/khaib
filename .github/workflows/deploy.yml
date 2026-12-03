@@ -84,6 +84,7 @@ jobs:
           FTP_PORT: ${{ vars.KHAIB_FTP_PORT || 21 }}
         run: |
           set -euo pipefail
+          echo "Verifying public HTTPS PHP entry"
           curl --fail --silent --show-error --max-time 20 -D "$RUNNER_TEMP/studio-entry.headers" "https://khaib.ru/kc-studio-entry.php?release=$GITHUB_SHA" -o "$RUNNER_TEMP/studio-entry.html"
           grep -iq '^X-KC-Studio-Guard: 1' "$RUNNER_TEMP/studio-entry.headers"
           grep -Fq 'KHAIBULAEV WEB STUDIO' "$RUNNER_TEMP/studio-entry.html"
@@ -93,6 +94,7 @@ jobs:
           target="ftp://$FTP_HOST:$FTP_PORT/$remote"
           [[ "$target" == */ ]] || target="$target/"
           ftp=(curl --ssl-reqd --disable-epsv --silent --show-error --connect-timeout 20 --max-time 60 --user "$FTP_USER:$FTP_PASSWORD")
+          echo "Verifying FTPS certificate and original file"
           "${ftp[@]}" --fail "${target}index.html" -o "$RUNNER_TEMP/studio-original.html"
           cmp -s index.html "$RUNNER_TEMP/studio-original.html"
           owned=0
