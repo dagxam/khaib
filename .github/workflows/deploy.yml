@@ -42,6 +42,12 @@ jobs:
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
+      - name: Validate PHP admin
+        run: |
+          set -euo pipefail
+          php -v
+          for file in admin/*.php; do php -l "$file"; done
+
       - name: Prepare web root (never include secrets or repo metadata)
         if: steps.config.outputs.ready == 'true'
         shell: bash
@@ -50,6 +56,8 @@ jobs:
           mkdir -p ./site-deploy/assets
           find . -maxdepth 1 -type f -name '*.html' -exec cp {} ./site-deploy/ \;
           cp -a ./assets/. ./site-deploy/assets/
+          mkdir -p ./site-deploy/admin
+          cp ./admin/index.php ./admin/common.php ./admin/projects.php ./site-deploy/admin/
           for file in robots.txt sitemap.xml favicon.ico manifest.webmanifest; do
             if [[ -f "$file" ]]; then cp "$file" ./site-deploy/; fi
           done
@@ -78,3 +86,11 @@ jobs:
             curl --fail --silent --show-error --max-time 30 "https://khaib.ru/$route?release=$GITHUB_SHA" -o "$RUNNER_TEMP/studio.html"
             grep -Fq 'KHAIBULAEV WEB STUDIO' "$RUNNER_TEMP/studio.html"
           done
+
+      - name: Verify admin is executed by PHP
+        run: |
+          set -euo pipefail
+          code=$(curl --silent --show-error --max-time 30 -o "$RUNNER_TEMP/admin.html" -w '%{http_code}' "https://khaib.ru/admin/?release=$GITHUB_SHA")
+          [[ "$code" == 200 || "$code" == 503 ]]
+          grep -Fq 'KHAIB / Администрирование' "$RUNNER_TEMP/admin.html"
+          ! grep -Fq '<?php' "$RUNNER_TEMP/admin.html"

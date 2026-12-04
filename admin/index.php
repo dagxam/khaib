@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/common.php';
+header('Cache-Control: no-store, private');
+header('X-Robots-Tag: noindex, nofollow');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+$dir=privateDir();
+$config=$dir && is_file($dir.'/config.json') ? json_decode((string)file_get_contents($dir.'/config.json'),true) : null;
+$hash=is_array($config) && is_string($config['password_hash']??null) ? $config['password_hash'] : '';
+$login=is_array($config) && is_string($config['username']??null) ? $config['username'] : 'admin';
+if (!$dir || !is_writable($dir) || !password_get_info($hash)['algo']) {
+    http_response_code(503);
+    echo '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/admin.css"><title>KHAIB / Администрирование</title><main class="auth"><h1>KHAIB / Администрирование</h1><p>Админ-панель ещё не настроена. Вход отключён до настройки защищённого хранилища.</p><a href="/">На сайт</a></main></html>';
+    exit;
+}
+ini_set('session.use_strict_mode','1');
+ini_set('session.use_only_cookies','1');
+session_name('KHAIB_ADMIN');
+session_set_cookie_params(['lifetime'=>0,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+session_start();
+$version=hash('sha256',$hash."\0".$login);
+if (isset($_SESSION['admin']) && (($_SESSION['version']??'')!==$version || time()-(int)($_SESSION['last']??0)>1800)) {
+    $_SESSION=[]; session_regenerate_id(true);
+}
+$logged=($_SESSION['admin']??false)===true;
+if ($logged) $_SESSION['last']=time();
+$_SESSION['csrf']??=bin2hex(random_bytes(32));
+$error=''; $notice=(string)($_SESSION['notice']??''); unset($_SESSION['notice']);
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+    $csrf=$_POST['csrf']??null;
+    if (!is_string($csrf) || !hash_equals($_SESSION['csrf'],$csrf)) { http_response_code(403); exit('Запрос отклонён. Обновите страницу.'); }
+    $action=$_POST['action']??'';
+    try {
+        if ($action==='login' && !$logged) {
+            $user=$_POST['username']??''; $pass=$_POST['password']??'';
+            $ok=lockRun($dir,'attempts',function() use($dir,$user,$pass,$login,$hash) {
+                $file=$dir.'/attempts.json'; $now=time();
+                $attempts=is_file($file)?json_decode((string)file_get_contents($file),true,512,JSON_THROW_ON_ERROR):[];
+                if (!is_array($attempts)) throw new RuntimeException('Хранилище недоступно.');
+                $attempts=array_values(array_filter($attempts,static fn($t)=>is_int($t)&&$t>$now-300));
+                if (count($attempts)>=10) return false;
+                $attempts[]=$now; writeJson($dir,'attempts',$attempts);
+                $valid=is_string($pass)&&strlen($pass)<=1024&&password_verify($pass,$hash);
+                return $valid && is_string($user) && hash_equals($login,$user);
+            });
+            if (!$ok) { http_response_code(401); $error='Неверные данные или слишком много попыток. Попробуйте позже.'; }
+            else {
+                session_regenerate_id(true);
+                $_SESSION=['admin'=>true,'version'=>$version,'last'=>time(),'csrf'=>bin2hex(random_bytes(32))];
+                header('Location: /admin/',true,303); exit;
+            }
+        } elseif ($logged && $action==='logout') {
+            $_SESSION=[]; session_destroy();
+            setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+            header('Location: /admin/',true,303); exit;
+        } elseif ($logged && in_array($action,['save','delete','add'],true)) {
+            lockRun($dir,'projects',function() use($dir,$action) {
+                $rows=loadProjects($dir);
+                $id=$_POST['id']??'';
+                $revision=$_POST['revision']??'';
+                if (!is_string($revision)||!hash_equals(hash('sha256',json_encode($rows,JSON_THROW_ON_ERROR)),$revision)) throw new InvalidArgumentException('Данные уже изменились. Обновите страницу.');
+                if ($action==='add') {
+                    if (count($rows)>=100) throw new InvalidArgumentException('Достигнут лимит проектов.');
+                    $rows[]=projectFromPost($_POST,bin2hex(random_bytes(12)));
+                } else {
+                    $found=false;
+                    foreach ($rows as $key=>$row) {
+                        if ($row['id']!==$id) continue;
+                        $found=true;
+                        if ($action==='delete') unset($rows[$key]); else $rows[$key]=projectFromPost($_POST,$id);
+                        break;
+                    }
+                    if (!$found) throw new InvalidArgumentException('Проект не найден.');
+                }
+                writeJson($dir,'projects',array_values($rows));
+            });
+            $_SESSION['notice']='Изменения сохранены.';
+            header('Location: /admin/',true,303); exit;
+        } else { http_response_code(403); exit('Действие недоступно.'); }
+    } catch (InvalidArgumentException $ex) { $error=$ex->getMessage(); }
+    catch (Throwable $ex) { http_response_code(500); $error='Операция не выполнена. Проверьте настройки хранилища.'; }
+}
+function csrf(): string { return '<input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'">'; }
+$rows=[]; $revision=''; $canEdit=true;
+if ($logged) {
+    try { $raw=loadProjects($dir); $revision=hash('sha256',json_encode($raw,JSON_THROW_ON_ERROR)); $rows=sorted($raw); }
+    catch(Throwable $ex) { $error='Не удалось прочитать проекты. Сохранение отключено.'; $canEdit=false; }
+}
+function fields(array $p): void { ?>
+<label>Название<input name="name" required maxlength="100" value="<?=e($p['name'])?>"></label>
+<label>Краткая подпись<input name="subtitle" required maxlength="150" value="<?=e($p['subtitle'])?>"></label>
+<label class="wide">Описание<textarea name="description" required maxlength="1000" rows="3"><?=e($p['description'])?></textarea></label>
+<label class="wide">Ссылка<input name="url" type="url" required maxlength="500" value="<?=e($p['url'])?>"></label>
+<label>Категория<select name="category"><?php foreach(categories() as $k=>$v):?><option value="<?=e($k)?>" <?=$k===$p['category']?'selected':''?>><?=e($v)?></option><?php endforeach;?></select></label>
+<label>Изображение<select name="image"><?php foreach(images() as $v):?><option value="<?=e($v)?>" <?=$v===$p['image']?'selected':''?>><?=e($v)?></option><?php endforeach;?></select></label>
+<label>Порядок<input type="number" name="order" min="0" max="9999" required value="<?=e((string)$p['order'])?>"></label>
+<label class="check"><input type="checkbox" name="visible" value="1" <?=$p['visible']?'checked':''?>> Показывать на сайте</label>
+<?php } ?>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>KHAIB / Администрирование</title><link rel="stylesheet" href="/assets/admin.css?v=1"></head><body>
+<?php if (!$logged): ?>
+<main class="auth"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><span class="eyebrow">ЗАКРЫТЫЙ ДОСТУП</span><h1>Администрирование</h1><p>Войдите для управления сайтом.</p><?php if($error):?><p class="error" role="alert"><?=e($error)?></p><?php endif;?>
+<form method="post"><?=csrf()?><input type="hidden" name="action" value="login"><label>Логин<input name="username" required autocomplete="username" maxlength="100"></label><label>Пароль<input type="password" name="password" required autocomplete="current-password" maxlength="256"></label><button>Войти →</button></form><a href="/">← На сайт</a></main>
+<?php else: ?>
+<div class="shell"><aside><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="190"><span class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</span><nav><a href="#overview">Обзор</a><a href="#projects">Проекты</a><a href="#new">Добавить проект</a><a href="/">Открыть сайт ↗</a></nav><form method="post"><?=csrf()?><input type="hidden" name="action" value="logout"><button class="secondary">Выйти</button></form></aside>
+<main class="dashboard"><header id="overview"><span class="eyebrow">KHAIB / CONTROL CENTER</span><h1>Управление сайтом</h1><p>Портфолио и опубликованные проекты.</p></header>
+<?php if($error):?><p class="error" role="alert"><?=e($error)?></p><?php endif;?><?php if($notice):?><p class="notice" role="status"><?=e($notice)?></p><?php endif;?>
+<div class="stats"><div>Всего проектов<strong><?=count($rows)?></strong></div><div>Опубликовано<strong><?=count(array_filter($rows,static fn($p)=>$p['visible']))?></strong></div><div>Скрыто<strong><?=count(array_filter($rows,static fn($p)=>!$p['visible']))?></strong></div></div>
+<?php if($canEdit):?><section id="projects"><h2>Проекты</h2><?php foreach($rows as $p):?><details class="panel"><summary><img src="/assets/<?=e($p['image'])?>" alt=""><span><?=e($p['name'])?><small><?=e($p['subtitle'])?></small></span><span class="tag"><?=$p['visible']?'Опубликован':'Скрыт'?></span></summary><form method="post" class="fields"><?=csrf()?><input type="hidden" name="id" value="<?=e($p['id'])?>"><input type="hidden" name="revision" value="<?=e($revision)?>"><?php fields($p);?><div class="wide actions"><button name="action" value="save">Сохранить</button></div></form><details class="delete"><summary>Удаление проекта</summary><p>Проект будет удалён из портфолио.</p><form method="post"><?=csrf()?><input type="hidden" name="id" value="<?=e($p['id'])?>"><input type="hidden" name="revision" value="<?=e($revision)?>"><button class="danger" name="action" value="delete">Подтвердить удаление</button></form></details></details><?php endforeach;?></section>
+<section id="new"><h2>Добавить проект</h2><form method="post" class="fields panel"><?=csrf()?><input type="hidden" name="revision" value="<?=e($revision)?>"><?php fields(['name'=>'','subtitle'=>'','description'=>'','url'=>'','category'=>'apps','image'=>'project4.webp','order'=>100,'visible'=>true]);?><div class="wide"><button name="action" value="add">Добавить проект</button></div></form></section><?php endif;?></main></div>
+<?php endif;?></body></html>
