@@ -48,8 +48,3 @@ GitHub Actions: [Deploy khaib.ru (FTPS)](https://github.com/dagxam/khaib/actions
 ## Что осталось до полного подключения
 
 Без **конкретных FTPS-реквизитов и реальной папки сайта** загрузка и проверка live-домена невозможны. В этой версии нет серверной обработки заявок, форма пока лишь копирует текст заявки.
-
-## KHAIB CONTROL
-The static landing remains index.html. The new PHP entry reads it unchanged while active. The fixed read-only control endpoint has no credentials; it is opted in via the owner-only khaib.ru pairing action in KHAIB CONTROL. The deployment verifies PHP first, then installs routing only when no existing .htaccess is found or the exact managed routing file already exists. If an unrelated .htaccess exists, the deploy refuses to change it; merge deploy/studio.htaccess manually after backup. Root and /index.html must both return X-KC-Studio-Guard: 1. This does not block public assets or other independently served paths. On API outage the last status is used for up to 15 minutes, then the studio fails open. Local rollback: remove the owned routing file (or only its rules if merged), restoring original DirectoryIndex. Never test real suspension without explicit authorization.
-
-If cURL reports error 60, repair the complete certificate chain on the relevant HTTPS or FTPS endpoint. Do not disable certificate verification. The public site pairing is gated on both routed entry points returning the guard header over trusted HTTPS.

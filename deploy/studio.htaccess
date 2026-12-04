@@ -1,4 +1,0 @@
-# KHAIB-CONTROL-STUDIO-ROUTING-v1
-DirectoryIndex kc-studio-entry.php index.html
-RewriteEngine On
-RewriteRule ^index\.html$ kc-studio-entry.php [L]
