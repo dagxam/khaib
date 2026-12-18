@@ -124,6 +124,21 @@ if ($logged) {
     try { $inquiryRows=loadInquiries($dir); $inquiryRevision=hash('sha256',json_encode($inquiryRows,JSON_THROW_ON_ERROR)); $inquiries=sortedInquiries($inquiryRows); }
     catch(Throwable $ex) { $error='Не удалось прочитать обращения.'; $canManageInquiries=false; }
 }
+$inquiryFilter=$_GET['status']??'all';
+if (!is_string($inquiryFilter) || !in_array($inquiryFilter,['all','unread','read'],true)) $inquiryFilter='all';
+$inquirySearch=$_GET['q']??'';
+if (!is_string($inquirySearch)) $inquirySearch='';
+$inquirySearch=trim(substr($inquirySearch,0,240));
+$inquiryUnreadCount=count(array_filter($inquiries,static fn($item)=>!$item['read']));
+$inquiryReadCount=count($inquiries)-$inquiryUnreadCount;
+$visibleInquiries=array_values(array_filter($inquiries,static function($item) use($inquiryFilter,$inquirySearch) {
+    if ($inquiryFilter==='unread' && $item['read']) return false;
+    if ($inquiryFilter==='read' && !$item['read']) return false;
+    if ($inquirySearch==='') return true;
+    $haystack=implode(' ',[$item['name'],$item['contact'],$item['service'],$item['message']]);
+    if (function_exists('mb_stripos')) return mb_stripos($haystack,$inquirySearch,0,'UTF-8')!==false;
+    return stripos($haystack,$inquirySearch)!==false;
+}));
 function fields(array $p): void { ?>
 <label>Название<input name="name" required maxlength="100" value="<?=e($p['name'])?>"></label>
 <label>Краткая подпись<input name="subtitle" required maxlength="150" value="<?=e($p['subtitle'])?>"></label>
@@ -135,16 +150,21 @@ function fields(array $p): void { ?>
 <label class="check"><input type="checkbox" name="visible" value="1" <?=$p['visible']?'checked':''?>> Показывать на сайте</label>
 <?php } ?>
 <?php function settingsFields(array $s): void { ?>
+<div class="field-group wide"><span>01 / ПОИСК И SEO</span><strong>Как сайт отображается в браузере и поиске</strong></div>
 <label class="wide">Заголовок вкладки браузера<input name="pageTitle" required maxlength="120" value="<?=e($s['pageTitle'])?>"></label>
 <label class="wide">Описание для поисковых систем<textarea name="metaDescription" required maxlength="320" rows="2"><?=e($s['metaDescription'])?></textarea></label>
+<div class="field-group wide"><span>02 / ФИРМЕННЫЙ СТИЛЬ</span><strong>Название и подпись студии</strong></div>
 <label>Название студии<input name="brandName" required maxlength="50" value="<?=e($s['brandName'])?>"></label>
 <label>Подпись под названием<input name="brandSubtitle" required maxlength="50" value="<?=e($s['brandSubtitle'])?>"></label>
+<div class="field-group wide"><span>03 / ПЕРВЫЙ ЭКРАН</span><strong>Главный заголовок и описание</strong></div>
 <label class="wide">Строка над первым экраном<textarea name="heroKicker" required maxlength="180" rows="2"><?=e($s['heroKicker'])?></textarea></label>
 <label class="wide">Заголовок первого экрана<textarea name="heroHeadline" required maxlength="200" rows="2"><?=e($s['heroHeadline'])?></textarea><small>Для переноса на новую строку нажмите Enter.</small></label>
 <label class="wide">Описание первого экрана<textarea name="heroDescription" required maxlength="600" rows="3"><?=e($s['heroDescription'])?></textarea></label>
+<div class="field-group wide"><span>04 / КОНТАКТНЫЙ БЛОК</span><strong>Текст секции «Контакты»</strong></div>
 <label>Первая строка блока контактов<input name="contactLead" required maxlength="80" value="<?=e($s['contactLead'])?>"></label>
 <label>Акцентная строка блока контактов<input name="contactAccent" required maxlength="120" value="<?=e($s['contactAccent'])?>"></label>
 <label class="wide">Описание блока контактов<textarea name="contactDescription" required maxlength="400" rows="2"><?=e($s['contactDescription'])?></textarea></label>
+<div class="field-group wide"><span>05 / ФОРМА ОБРАЩЕНИЯ</span><strong>Заголовок, пояснение и кнопка заявки</strong></div>
 <label>Заголовок формы<input name="formTitle" required maxlength="100" value="<?=e($s['formTitle'])?>"></label>
 <label>Текст кнопки отправки<input name="submitLabel" required maxlength="80" value="<?=e($s['submitLabel'])?>"></label>
 <label class="wide">Текст перед формой<textarea name="formDescription" required maxlength="400" rows="2"><?=e($s['formDescription'])?></textarea></label>
@@ -184,7 +204,7 @@ function fields(array $p): void { ?>
       <a href="#overview">Обзор</a>
       <a href="#projects">Проекты</a>
       <a href="#settings">Настройки шаблона</a>
-      <a href="#inquiries">Обращения</a>
+      <a href="#inquiries">Онлайн-обращения</a>
       <a href="#new">Добавить проект</a>
       <a href="/">Открыть сайт</a>
     </nav>
@@ -268,42 +288,65 @@ function fields(array $p): void { ?>
     <section id="settings" class="admin-section">
       <div class="section-heading">
         <div><span class="eyebrow">РАЗДЕЛ 03 / ОФОРМЛЕНИЕ</span><h2>Настройки шаблона</h2></div>
+        <a class="section-open-link" href="/" target="_blank" rel="noopener noreferrer">Открыть сайт <span aria-hidden="true">↗</span></a>
       </div>
-      <p class="section-note">Меняйте тексты первого экрана, блока контактов и формы. Структура и визуальный стиль страницы останутся прежними; сохранённые изменения появятся после обновления сайта.</p>
+      <p class="section-note">Управляйте текстами публичной страницы без изменения кода. Разделы ниже соответствуют блокам сайта; после сохранения обновите открытую страницу.</p>
       <?php if($canEditSettings):?>
-      <form method="post" class="fields panel">
+      <form method="post" class="fields panel settings-panel">
         <?=csrf()?>
         <input type="hidden" name="action" value="save_settings">
         <input type="hidden" name="settings_revision" value="<?=e($settingsRevision)?>">
         <?php settingsFields($settings);?>
-        <div class="wide actions"><button type="submit">Сохранить настройки <span aria-hidden="true">→</span></button></div>
+        <div class="wide actions"><button type="submit">Сохранить настройки <span aria-hidden="true">→</span></button><span class="save-hint">Изменения вступят в силу на сайте после обновления страницы.</span></div>
       </form>
       <?php else:?><p class="error" role="alert">Настройки недоступны до восстановления файла данных.</p><?php endif;?>
     </section>
     <section id="inquiries" class="admin-section">
       <div class="section-heading">
-        <div><span class="eyebrow">РАЗДЕЛ 04 / СВЯЗЬ</span><h2>Онлайн-обращения</h2></div>
-        <span class="section-count"><strong><?=count($inquiries)?></strong> обращений</span>
+        <div><span class="eyebrow">РАЗДЕЛ 04 / СВЯЗЬ С КЛИЕНТАМИ</span><h2>Онлайн-обращения</h2></div>
+        <span class="section-count"><strong><?=count($inquiries)?></strong> всего</span>
       </div>
-      <p class="section-note">Новые обращения с формы сайта сохраняются в защищённом хранилище. Ответьте клиенту по указанному контакту; здесь показаны последние 100 обращений.</p>
+      <p class="section-note">Здесь появляются заявки из формы на сайте. Просматривайте контакты, отмечайте обработанные обращения и удаляйте ненужные записи.</p>
       <?php if(!$canManageInquiries):?>
       <p class="error" role="alert">Не удалось прочитать обращения. Проверьте доступ к хранилищу.</p>
-      <?php elseif(!$inquiries):?>
-      <div class="empty-state"><span aria-hidden="true">✉</span><h3>Пока обращений нет</h3><p>Отправленные через форму сайта сообщения будут появляться здесь.</p></div>
+      <?php else:?>
+      <div class="inquiry-summary" aria-label="Сводка обращений">
+        <div><span>ВСЕГО</span><strong><?=count($inquiries)?></strong></div>
+        <div><span>НОВЫЕ</span><strong><?= $inquiryUnreadCount ?></strong></div>
+        <div><span>ПРОЧИТАНО</span><strong><?= $inquiryReadCount ?></strong></div>
+      </div>
+      <div class="inquiry-toolbar">
+        <nav class="inquiry-filters" aria-label="Фильтр обращений">
+          <a class="inquiry-filter <?=$inquiryFilter==='all'?'is-active':''?>" href="?status=all#inquiries" <?=$inquiryFilter==='all'?'aria-current="page"':''?>>Все <span><?=count($inquiries)?></span></a>
+          <a class="inquiry-filter <?=$inquiryFilter==='unread'?'is-active':''?>" href="?status=unread#inquiries" <?=$inquiryFilter==='unread'?'aria-current="page"':''?>>Новые <span><?=$inquiryUnreadCount?></span></a>
+          <a class="inquiry-filter <?=$inquiryFilter==='read'?'is-active':''?>" href="?status=read#inquiries" <?=$inquiryFilter==='read'?'aria-current="page"':''?>>Прочитанные <span><?=$inquiryReadCount?></span></a>
+        </nav>
+        <form method="get" action="/admin/" class="inquiry-search">
+          <input type="hidden" name="status" value="<?=e($inquiryFilter)?>">
+          <label class="visually-hidden" for="inquiry-search">Поиск по обращениям</label>
+          <input id="inquiry-search" type="search" name="q" value="<?=e($inquirySearch)?>" placeholder="Имя, контакт или текст заявки" maxlength="240">
+          <button type="submit">Найти</button>
+          <?php if($inquirySearch!==''):?><a class="search-reset" href="?status=<?=e($inquiryFilter)?>#inquiries">Сбросить</a><?php endif;?>
+        </form>
+      </div>
+      <?php if(!$inquiries):?>
+      <div class="empty-state"><span aria-hidden="true">✉</span><h3>Пока обращений нет</h3><p>Заявки, отправленные через форму на сайте, автоматически появятся в этом разделе.</p></div>
+      <?php elseif(!$visibleInquiries):?>
+      <div class="empty-state"><span aria-hidden="true">⌕</span><h3>Ничего не найдено</h3><p>Измените поисковый запрос или выберите другой фильтр.</p><a class="section-open-link" href="?status=all#inquiries">Показать все обращения</a></div>
       <?php else:?>
       <div class="inquiry-list">
-        <?php foreach(array_slice($inquiries,0,100) as $inquiry):?>
+        <?php foreach(array_slice($visibleInquiries,0,100) as $inquiry):?>
         <article class="inquiry-card <?=$inquiry['read']?'is-read':'is-new'?>">
           <div class="inquiry-head">
             <div class="inquiry-person">
-              <span class="inquiry-state"><span class="tag-dot" aria-hidden="true"></span><?=$inquiry['read']?'Просмотрено':'Новое обращение'?></span>
+              <span class="inquiry-state"><span class="tag-dot" aria-hidden="true"></span><?=$inquiry['read']?'Прочитано':'Новое обращение'?></span>
               <h3><?=e($inquiry['name'])?></h3>
             </div>
             <time datetime="<?=e(gmdate(DATE_ATOM,$inquiry['created_at']))?>"><?=e(date('d.m.Y · H:i',$inquiry['created_at']))?></time>
           </div>
           <div class="inquiry-meta">
-            <div><span>КОНТАКТ</span><strong><?=e($inquiry['contact'])?></strong></div>
-            <div><span>УСЛУГА</span><strong><?=e($inquiry['service'])?></strong></div>
+            <div><span>КОНТАКТ ДЛЯ ОТВЕТА</span><strong><?=e($inquiry['contact'])?></strong></div>
+            <div><span>ИНТЕРЕСУЕТ УСЛУГА</span><strong><?=e($inquiry['service'])?></strong></div>
           </div>
           <?php if($inquiry['message']!==''):?><p class="inquiry-message"><?=e($inquiry['message'])?></p><?php endif;?>
           <div class="inquiry-actions">
@@ -311,7 +354,7 @@ function fields(array $p): void { ?>
               <?=csrf()?>
               <input type="hidden" name="id" value="<?=e($inquiry['id'])?>">
               <input type="hidden" name="inquiry_revision" value="<?=e($inquiryRevision)?>">
-              <button class="secondary" type="submit" name="action" value="toggle_inquiry"><?=$inquiry['read']?'Отметить непрочитанным':'Отметить прочитанным'?></button>
+              <button class="secondary" type="submit" name="action" value="toggle_inquiry"><?=$inquiry['read']?'Вернуть в новые':'Отметить прочитанным'?></button>
             </form>
             <details class="inquiry-delete">
               <summary>Удалить</summary>
@@ -326,6 +369,8 @@ function fields(array $p): void { ?>
         </article>
         <?php endforeach;?>
       </div>
+      <?php if(count($visibleInquiries)>100):?><p class="section-note">Показаны первые 100 из <?=count($visibleInquiries)?> подходящих обращений. Уточните поиск, чтобы найти остальные.</p><?php endif;?>
+      <?php endif;?>
       <?php endif;?>
     </section>
   </main>
