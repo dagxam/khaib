@@ -1519,3 +1519,190 @@ input[type="number"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* KHAIB admin: template settings and inquiry inbox */
+.field-group {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 13px 0 11px;
+  border-bottom: 1px solid rgba(224, 164, 108, .16);
+}
+.field-group span {
+  color: #b28b68;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .16em;
+}
+.field-group strong {
+  color: #eee5dc;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+.settings-panel {
+  gap: 16px 18px;
+}
+.settings-panel .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.save-hint {
+  color: #978d82;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.section-open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #d7ad84;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+.section-open-link:hover { color: #f0d0ad; }
+.inquiry-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  margin: 18px 0 15px;
+}
+.inquiry-summary > div {
+  display: grid;
+  gap: 7px;
+  min-height: 82px;
+  align-content: center;
+  padding: 14px 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(23, 21, 19, .9), rgba(13, 14, 14, .96));
+}
+.inquiry-summary span {
+  color: #a18e7b;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .16em;
+}
+.inquiry-summary strong {
+  color: #f2d2ae;
+  font-family: Montserrat, Manrope, Arial, sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.inquiry-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin: 17px 0 15px;
+}
+.inquiry-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inquiry-filter {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border: 1px solid rgba(224, 164, 108, .16);
+  border-radius: 9px;
+  color: #aaa096;
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: border-color .2s ease, color .2s ease, background .2s ease;
+}
+.inquiry-filter span {
+  display: inline-grid;
+  min-width: 19px;
+  height: 19px;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(255,255,255,.055);
+  color: #b9aea3;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.inquiry-filter:hover,
+.inquiry-filter.is-active {
+  border-color: rgba(224, 164, 108, .48);
+  color: #f0d0ad;
+  background: rgba(176, 117, 66, .09);
+}
+.inquiry-filter.is-active span {
+  background: rgba(176, 117, 66, .2);
+  color: #f0d0ad;
+}
+.inquiry-search {
+  display: flex;
+  min-width: min(100%, 340px);
+  align-items: center;
+  gap: 7px;
+}
+.inquiry-search input {
+  min-width: 0;
+  min-height: 37px;
+  flex: 1;
+  padding: 8px 11px;
+  border: 1px solid rgba(224, 164, 108, .2);
+  border-radius: 9px;
+  outline: 0;
+  background: rgba(7, 8, 8, .5);
+  color: #eee5dc;
+  font: inherit;
+  font-size: 10px;
+}
+.inquiry-search input:focus {
+  border-color: rgba(224, 164, 108, .62);
+  box-shadow: 0 0 0 3px rgba(176, 117, 66, .1);
+}
+.inquiry-search button {
+  width: auto;
+  min-height: 37px;
+  padding: 7px 12px;
+  font-size: 10px;
+}
+.search-reset {
+  color: #bba58e;
+  font-size: 10px;
+  text-decoration: none;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 760px) {
+  .inquiry-toolbar { align-items: stretch; }
+  .inquiry-search { min-width: 100%; }
+  .section-heading { align-items: flex-start; }
+}
+@media (max-width: 460px) {
+  .inquiry-summary { gap: 7px; }
+  .inquiry-summary > div { min-height: 72px; padding: 11px 9px; }
+  .inquiry-summary strong { font-size: 21px; }
+  .inquiry-summary span { font-size: 7px; letter-spacing: .1em; }
+  .inquiry-filters { width: 100%; }
+  .inquiry-filter { flex: 1; justify-content: center; padding-inline: 7px; }
+  .inquiry-search { flex-wrap: wrap; }
+  .inquiry-search input { flex-basis: 100%; }
+  .inquiry-search button { flex: 1; }
+}
