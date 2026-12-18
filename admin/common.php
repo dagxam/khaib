@@ -18,6 +18,67 @@ function defaults(): array {
 }
 function categories(): array { return ['education'=>'Образование','cms'=>'CMS','games'=>'Игры','apps'=>'Приложения']; }
 function images(): array { return ['project1.webp','project2.webp','project3.webp','project4.webp','project-cms-dagstudio.svg','project-islam-quiz.svg','kh-only.webp']; }
+function defaultSiteSettings(): array {
+    return [
+        'pageTitle'=>'KHAIBULAEV WEB STUDIO — Профессиональные веб-решения',
+        'metaDescription'=>'KHAIBULAEV WEB STUDIO — профессиональные сайты, веб-приложения, дизайн и цифровые решения для бизнеса.',
+        'brandName'=>'KHAIBULAEV',
+        'brandSubtitle'=>'WEB STUDIO',
+        'heroKicker'=>'ИДЕИ → ДИЗАЙН → РАЗРАБОТКА → РЕЗУЛЬТАТ',
+        'heroHeadline'=>"ПРОФЕССИОНАЛЬНЫЕ ВЕБ-РЕШЕНИЯ\nДЛЯ ВАШЕГО БИЗНЕСА",
+        'heroDescription'=>'Создаём современные сайты, веб-приложения и цифровые решения, которые приносят результат.',
+        'contactLead'=>'ЕСТЬ ИДЕЯ?',
+        'contactAccent'=>'ДАВАЙТЕ СОЗДАДИМ.',
+        'contactDescription'=>'Опишите свою задачу, а мы подготовим направление для обсуждения проекта.',
+        'formTitle'=>'ОБСУДИМ ПРОЕКТ',
+        'formDescription'=>'Оставьте контакт — обращение появится у нас в панели управления.',
+        'submitLabel'=>'Отправить обращение'
+    ];
+}
+function loadSiteSettings(string $dir): array {
+    $file=$dir.'/settings.json';
+    if (!is_file($file)) return defaultSiteSettings();
+    $raw=file_get_contents($file);
+    if ($raw===false) throw new RuntimeException('Чтение настроек недоступно.');
+    $data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+    if (!is_array($data) || array_is_list($data)) throw new RuntimeException('Некорректные настройки сайта.');
+    $settings=[];
+    foreach (defaultSiteSettings() as $key=>$fallback) {
+        if (!array_key_exists($key,$data)) { $settings[$key]=$fallback; continue; }
+        if (!is_string($data[$key])) throw new RuntimeException('Некорректные настройки сайта.');
+        $settings[$key]=$data[$key];
+    }
+    return $settings;
+}
+function siteSettingsFromPost(array $post): array {
+    $limits=[
+        'pageTitle'=>120,'metaDescription'=>320,'brandName'=>50,'brandSubtitle'=>50,
+        'heroKicker'=>180,'heroHeadline'=>200,'heroDescription'=>600,
+        'contactLead'=>80,'contactAccent'=>120,'contactDescription'=>400,
+        'formTitle'=>100,'formDescription'=>400,'submitLabel'=>80
+    ];
+    $settings=[];
+    foreach ($limits as $key=>$limit) $settings[$key]=cleanText($post[$key]??null,$limit);
+    return $settings;
+}
+function loadInquiries(string $dir): array {
+    $file=$dir.'/inquiries.json';
+    if (!is_file($file)) return [];
+    $raw=file_get_contents($file);
+    if ($raw===false) throw new RuntimeException('Чтение обращений недоступно.');
+    $rows=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+    if (!is_array($rows) || !array_is_list($rows)) throw new RuntimeException('Некорректные данные обращений.');
+    foreach ($rows as $row) {
+        if (!is_array($row) || !is_string($row['id']??null) || !is_string($row['name']??null) || !is_string($row['contact']??null) || !is_string($row['service']??null) || !is_string($row['message']??null) || !is_int($row['created_at']??null) || !is_bool($row['read']??null)) {
+            throw new RuntimeException('Некорректные данные обращений.');
+        }
+    }
+    return $rows;
+}
+function sortedInquiries(array $rows): array {
+    usort($rows,static fn($a,$b)=>$b['created_at']<=>$a['created_at']);
+    return $rows;
+}
 function loadProjects(string $dir): array {
     $file = $dir . '/projects.json';
     if (!is_file($file)) return defaults();

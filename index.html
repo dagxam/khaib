@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090909">
-<meta name="description" content="KHAIBULAEV WEB STUDIO — профессиональные сайты, веб-приложения, дизайн и цифровые решения для бизнеса.">
+<meta name="description" content="KHAIBULAEV WEB STUDIO — профессиональные сайты, веб-приложения, дизайн и цифровые решения для бизнеса." data-site-meta="metaDescription">
 <meta property="og:title" content="KHAIBULAEV — WEB STUDIO">
 <meta property="og:description" content="Профессиональные веб-решения для вашего бизнеса.">
 <meta property="og:type" content="website">
@@ -17,9 +17,9 @@
 <meta property="og:image" content="https://khaib.ru/assets/hero.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="./assets/kh.svg">
-<link rel="stylesheet" href="./assets/style.css?v=cms20261120">
+<link rel="stylesheet" href="./assets/style.css?v=online20261218">
 <link rel="stylesheet" href="./assets/mobile.css?v=mobile20261112">
-<script defer src="./assets/script.js?v=admin20261204"></script>
+<script defer src="./assets/script.js?v=inquiries20261218"></script>
 </head>
 <body>
 <a class="skip" href="#main">Перейти к содержимому</a>
@@ -41,12 +41,12 @@
     <div class="hero-wash" aria-hidden="true"></div>
     <div class="hero-inner">
       <div class="hero-copy">
-        <div class="overline">ИДЕИ <b>→</b> ДИЗАЙН <b>→</b> РАЗРАБОТКА <b>→</b> РЕЗУЛЬТАТ</div>
-        <h1 id="hero-title">KHAIBULAEV</h1>
-        <div class="hero-sub"><span>WEB STUDIO</span></div>
+        <div class="overline" data-site-setting="heroKicker">ИДЕИ <b>→</b> ДИЗАЙН <b>→</b> РАЗРАБОТКА <b>→</b> РЕЗУЛЬТАТ</div>
+        <h1 id="hero-title" data-site-setting="brandName">KHAIBULAEV</h1>
+        <div class="hero-sub"><span data-site-setting="brandSubtitle">WEB STUDIO</span></div>
         <div class="hero-rule" aria-hidden="true"></div>
-        <h2>ПРОФЕССИОНАЛЬНЫЕ ВЕБ-РЕШЕНИЯ<br>ДЛЯ ВАШЕГО БИЗНЕСА</h2>
-        <p>Создаём современные сайты, веб-приложения<br class="wide-only"> и цифровые решения, которые приносят результат.</p>
+        <h2 data-site-setting="heroHeadline">ПРОФЕССИОНАЛЬНЫЕ ВЕБ-РЕШЕНИЯ<br>ДЛЯ ВАШЕГО БИЗНЕСА</h2>
+        <p data-site-setting="heroDescription">Создаём современные сайты, веб-приложения<br class="wide-only"> и цифровые решения, которые приносят результат.</p>
         <div class="hero-buttons"><a class="btn btn-primary" href="#projects">Смотреть работы <span aria-hidden="true">→</span></a><button class="btn btn-outline" type="button" data-brief>Заказать проект <span aria-hidden="true">↗</span></button></div>
       </div>
       <div class="hero-aside" aria-hidden="true">САЙТЫ<br>БРЕНДИНГ<br>СИСТЕМЫ<br>ПОДДЕРЖКА</div>
@@ -216,9 +216,9 @@
       </div>
     </div>
   </section>
-  <section class="contact-section" id="contacts"><span class="eyebrow">05 / КОНТАКТЫ</span><h2>ЕСТЬ ИДЕЯ?<br><em>ДАВАЙТЕ СОЗДАДИМ.</em></h2><p>Опишите свою задачу, а мы подготовим направление для обсуждения проекта.</p><button class="btn btn-primary" type="button" data-brief>Обсудить проект <span>→</span></button><div class="contact-brand">KHAIBULAEV / WEB STUDIO</div></section>
+  <section class="contact-section" id="contacts"><span class="eyebrow">05 / КОНТАКТЫ</span><h2><span data-site-setting="contactLead">ЕСТЬ ИДЕЯ?</span><br><em data-site-setting="contactAccent">ДАВАЙТЕ СОЗДАДИМ.</em></h2><p data-site-setting="contactDescription">Опишите свою задачу, а мы подготовим направление для обсуждения проекта.</p><button class="btn btn-primary" type="button" data-brief>Обсудить проект <span>→</span></button><div class="contact-brand"><span data-site-setting="brandName">KHAIBULAEV</span> / <span data-site-setting="brandSubtitle">WEB STUDIO</span></div></section>
 </main>
-<footer class="footer"><a class="foot-logo" href="#top" aria-label="KHAIBULAEV WEB STUDIO — наверх"><img src="./assets/logo-khaibulaev-original.webp" alt="KH KHAIBULAEV WEB STUDIO" width="264" height="57" loading="lazy" decoding="async"></a><span>© <span id="year">2026</span> KHAIBULAEV. Все права защищены.</span><a href="#top">Наверх ↑</a></footer>
-<dialog id="briefDialog" class="dialog" aria-labelledby="dialogTitle"><form method="dialog" class="brief" id="briefForm"><button class="close-dialog" type="button" aria-label="Закрыть">×</button><span class="eyebrow">НАЧНЁМ СО ЗНАКОМСТВА</span><h2 id="dialogTitle">ОБСУДИМ ПРОЕКТ</h2><p>Заполните краткую заявку. На этом этапе данные не отправляются на сервер — вы сможете скопировать текст для отправки удобным способом.</p><label>Ваше имя<input name="name" placeholder="Как к вам обращаться" required maxlength="100"></label><label>Контакт для обратной связи<input name="contact" placeholder="Телефон, email или Telegram" required maxlength="200"></label><label>Что нужно создать?<select name="service"><option>Сайт для бизнеса</option><option>Интернет-магазин</option><option>Веб-приложение</option><option>Дизайн и брендинг</option><option>Другое</option></select></label><label>О проекте<textarea name="message" rows="3" placeholder="Кратко опишите задачу" maxlength="3000"></textarea></label><button class="btn btn-primary submit-brief" type="submit">Скопировать заявку <span>→</span></button><p class="brief-status" id="briefStatus" role="status" aria-live="polite"></p></form></dialog>
+<footer class="footer"><a class="foot-logo" href="#top" aria-label="KHAIBULAEV WEB STUDIO — наверх"><img src="./assets/logo-khaibulaev-original.webp" alt="KH KHAIBULAEV WEB STUDIO" width="264" height="57" loading="lazy" decoding="async"></a><span>© <span id="year">2026</span> <span data-site-setting="brandName">KHAIBULAEV</span>. Все права защищены.</span><a href="#top">Наверх ↑</a></footer>
+<dialog id="briefDialog" class="dialog" aria-labelledby="dialogTitle"><form method="dialog" class="brief" id="briefForm"><button class="close-dialog" type="button" aria-label="Закрыть">×</button><span class="eyebrow">НАЧНЁМ СО ЗНАКОМСТВА</span><h2 id="dialogTitle" data-site-setting="formTitle">ОБСУДИМ ПРОЕКТ</h2><p data-site-setting="formDescription">Оставьте контакт — обращение появится у нас в панели управления.</p><label>Ваше имя<input name="name" placeholder="Как к вам обращаться" required maxlength="100" autocomplete="name"></label><label>Контакт для обратной связи<input name="contact" placeholder="Телефон, email или Telegram" required maxlength="200" autocomplete="email"></label><label>Что нужно создать?<select name="service" required><option value="Сайт для бизнеса">Сайт для бизнеса</option><option value="Интернет-магазин">Интернет-магазин</option><option value="Веб-приложение">Веб-приложение</option><option value="Дизайн и брендинг">Дизайн и брендинг</option><option value="Другое">Другое</option></select></label><label>О проекте<textarea name="message" rows="3" placeholder="Кратко опишите задачу" maxlength="3000"></textarea></label><label class="brief-consent"><input type="checkbox" name="consent" value="1" required><span>Согласен(на), что контактные данные будут использованы для ответа на обращение.</span></label><input class="brief-honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn btn-primary submit-brief" type="submit"><span data-site-setting="submitLabel">Отправить обращение</span><span aria-hidden="true">→</span></button><p class="brief-status" id="briefStatus" role="status" aria-live="polite"></p></form></dialog>
 </body>
 </html>

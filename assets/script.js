@@ -47,6 +47,31 @@ const projectImage=p=>{const n=projectNode('img');n.src='/assets/'+p.image;n.alt
  }catch{/* static portfolio remains available */}
 })();
 
+(async()=>{
+ try{
+  const res=await fetch('/admin/site-settings.php',{cache:'no-store',credentials:'omit'});
+  if(!res.ok)return;
+  const data=await res.json();
+  if(!data||!data.settings||typeof data.settings!=='object')return;
+  const settings=data.settings;
+  document.querySelectorAll('[data-site-setting]').forEach(node=>{
+   const key=node.dataset.siteSetting;
+   if(typeof settings[key]==='string')node.textContent=settings[key];
+  });
+  if(typeof settings.pageTitle==='string'){
+   document.title=settings.pageTitle;
+   const socialTitle=document.querySelector('meta[property="og:title"]');
+   if(socialTitle)socialTitle.content=settings.pageTitle;
+  }
+  if(typeof settings.metaDescription==='string'){
+   const description=document.querySelector('[data-site-meta="metaDescription"]');
+   const socialDescription=document.querySelector('meta[property="og:description"]');
+   if(description)description.content=settings.metaDescription;
+   if(socialDescription)socialDescription.content=settings.metaDescription;
+  }
+ }catch{/* page keeps its built-in text if settings are unavailable */}
+})();
+
 if(year)year.textContent=new Date().getFullYear();
 const scrim=document.querySelector('.menu-scrim');
 const closeMenu=({restoreFocus=false}={})=>{
@@ -77,8 +102,36 @@ window.addEventListener('resize',()=>{if(window.innerWidth>1060)closeMenu()});
 document.querySelectorAll('[data-brief]').forEach(b=>b.addEventListener('click',()=>{closeMenu();status.textContent='';if(dialog?.showModal)dialog.showModal();else dialog?.setAttribute('open','')}));
 document.querySelector('.close-dialog')?.addEventListener('click',()=>dialog?.close());
 dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-form?.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;const data=new FormData(form);
-const request=['Заявка с сайта KHAIBULAEV WEB STUDIO','Имя: '+String(data.get('name')||'').trim(),'Контакт: '+String(data.get('contact')||'').trim(),'Услуга: '+String(data.get('service')||'').trim(),'Описание: '+String(data.get('message')||'').trim()].join('\n');
-try{await navigator.clipboard.writeText(request);status.textContent='Текст заявки скопирован. Отправка на сервер пока не подключена.'}catch{status.textContent='Копирование недоступно в этом браузере. Выделите текст заявки ниже и скопируйте вручную.';let area=document.getElementById('copyFallback');if(!area){area=document.createElement('textarea');area.id='copyFallback';area.setAttribute('aria-label','Текст заявки для копирования');area.rows=6;area.style.width='100%';status.after(area)}area.value=request;area.focus();area.select()}
+form?.addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!form.reportValidity())return;
+ const data=new FormData(form);
+ const button=form.querySelector('.submit-brief');
+ if(button?.disabled)return;
+ if(button)button.disabled=true;
+ status.textContent='Отправляем обращение…';
+ try{
+  const res=await fetch('/admin/submit-inquiry.php',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Accept':'application/json'},
+   credentials:'omit',
+   body:JSON.stringify({
+    name:String(data.get('name')||'').trim(),
+    contact:String(data.get('contact')||'').trim(),
+    service:String(data.get('service')||'').trim(),
+    message:String(data.get('message')||'').trim(),
+    consent:data.get('consent')==='1',
+    website:String(data.get('website')||'')
+   })
+  });
+  const result=await res.json().catch(()=>null);
+  if(!res.ok||!result?.ok)throw new Error(result?.error||'Не удалось отправить обращение.');
+  status.textContent=result.message||'Спасибо! Обращение отправлено.';
+  form.reset();
+ }catch(error){
+  status.textContent=error instanceof Error?error.message:'Не удалось отправить обращение. Попробуйте позже.';
+ }finally{
+  if(button)button.disabled=false;
+ }
 });
 })();
