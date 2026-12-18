@@ -31,7 +31,7 @@ GitHub Actions: [Deploy khaib.ru (FTPS)](https://github.com/dagxam/khaib/actions
 
 - Пока хотя бы один обязательный секрет или папка не задана, workflow завершается без отправки файлов на хостинг.
 - Используется **FTPS (explicit TLS)**, не небезопасный plain FTP.
-- Публикуются только HTML-файлы корня, каталог `assets/` и существующие файлы `robots.txt`, `sitemap.xml`, `favicon.ico`, `manifest.webmanifest`.
+- Публикуются только HTML-файлы корня, каталог `assets/`, разрешённые PHP-файлы панели (`admin/index.php`, `common.php`, `projects.php`, `site-settings.php`, `submit-inquiry.php`) и существующие файлы `robots.txt`, `sitemap.xml`, `favicon.ico`, `manifest.webmanifest`.
 - `.github/`, история Git, README и секреты не отправляются.
 - Массовое очищение каталога сервера запрещено (`dangerous-clean-slate: false`).
 - Указывайте папку сайта `khaib.ru`, а не общий корень других сайтов; если неизвестно, узнайте путь у хостинга.

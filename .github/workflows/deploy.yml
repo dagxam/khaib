@@ -57,7 +57,7 @@ jobs:
           find . -maxdepth 1 -type f -name '*.html' -exec cp {} ./site-deploy/ \;
           cp -a ./assets/. ./site-deploy/assets/
           mkdir -p ./site-deploy/admin
-          cp ./admin/index.php ./admin/common.php ./admin/projects.php ./site-deploy/admin/
+          cp ./admin/index.php ./admin/common.php ./admin/projects.php ./admin/site-settings.php ./admin/submit-inquiry.php ./site-deploy/admin/
           for file in robots.txt sitemap.xml favicon.ico manifest.webmanifest; do
             if [[ -f "$file" ]]; then cp "$file" ./site-deploy/; fi
           done
@@ -87,10 +87,25 @@ jobs:
             grep -Fq 'KHAIBULAEV WEB STUDIO' "$RUNNER_TEMP/studio.html"
           done
 
-      - name: Verify admin is executed by PHP
+      - name: Verify configured admin is executed by PHP
         run: |
           set -euo pipefail
           code=$(curl --silent --show-error --max-time 30 -o "$RUNNER_TEMP/admin.html" -w '%{http_code}' "https://khaib.ru/admin/?release=$GITHUB_SHA")
-          [[ "$code" == 200 || "$code" == 503 ]]
+          [[ "$code" == 200 ]]
           grep -Fq 'KHAIB / Администрирование' "$RUNNER_TEMP/admin.html"
           ! grep -Fq '<?php' "$RUNNER_TEMP/admin.html"
+
+      - name: Verify public template settings API
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 30 "https://khaib.ru/admin/site-settings.php?release=$GITHUB_SHA" -o "$RUNNER_TEMP/site-settings.json"
+          grep -Fq '"heroHeadline"' "$RUNNER_TEMP/site-settings.json"
+          ! grep -Fq '<?php' "$RUNNER_TEMP/site-settings.json"
+
+      - name: Verify inquiry endpoint rejects GET
+        run: |
+          set -euo pipefail
+          code=$(curl --silent --show-error --max-time 30 -o "$RUNNER_TEMP/inquiry.json" -w '%{http_code}' "https://khaib.ru/admin/submit-inquiry.php?release=$GITHUB_SHA")
+          [[ "$code" == 405 ]]
+          grep -Fq 'method_not_allowed' "$RUNNER_TEMP/inquiry.json"
+          ! grep -Fq '<?php' "$RUNNER_TEMP/inquiry.json"

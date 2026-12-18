@@ -729,3 +729,21 @@
   .cms-features span{font-size:10px;padding:5px 9px}
   .project-item-cms img{border-radius:7px}
 }
+
+/* Editable copy and online brief form */
+[data-site-setting] { white-space:pre-line; }
+.brief .brief-consent{
+  display:flex;align-items:flex-start;gap:11px;margin:18px 0 10px;
+  color:#cfc2b4;font-size:11px;line-height:1.6;cursor:pointer;
+}
+.brief-consent input{
+  display:block;width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;padding:0;
+  border:1px solid #8a6a4d;border-radius:4px;background:#211b16;accent-color:#e6b37d;
+}
+.brief-consent span{display:block}
+.brief .brief-honeypot{
+  position:absolute!important;left:-10000px!important;top:auto!important;
+  width:1px!important;height:1px!important;padding:0!important;margin:0!important;
+  opacity:0!important;pointer-events:none!important;
+}
+.brief-status{min-height:22px;margin:12px 0 0;color:#f2c495;font-size:12px;line-height:1.6}

@@ -12,7 +12,7 @@ $hash=is_array($config) && is_string($config['password_hash']??null) ? $config['
 $login=is_array($config) && is_string($config['username']??null) ? $config['username'] : 'admin';
 if (!$dir || !is_writable($dir) || !password_get_info($hash)['algo']) {
     http_response_code(503);
-    echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/assets/admin.css?v=2"><title>KHAIB / Администрирование</title></head><body class="auth-view"><main class="auth auth-setup"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><span class="eyebrow">НАСТРОЙКА ДОСТУПА</span><h1>Панель ещё не настроена</h1><p>Вход отключён до настройки защищённого хранилища.</p><a href="/">← Вернуться на сайт</a></main></body></html>';
+    echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/assets/admin.css?v=3"><title>KHAIB / Администрирование</title></head><body class="auth-view"><main class="auth auth-setup"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><span class="eyebrow">НАСТРОЙКА ДОСТУПА</span><h1>Панель ещё не настроена</h1><p>Вход отключён до настройки защищённого хранилища.</p><a href="/">← Вернуться на сайт</a></main></body></html>';
     exit;
 }
 ini_set('session.use_strict_mode','1');
@@ -55,6 +55,36 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $_SESSION=[]; session_destroy();
             setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
             header('Location: /admin/',true,303); exit;
+        } elseif ($logged && $action==='save_settings') {
+            lockRun($dir,'settings',function() use($dir) {
+                $current=loadSiteSettings($dir);
+                $revision=$_POST['settings_revision']??'';
+                $expected=hash('sha256',json_encode($current,JSON_THROW_ON_ERROR));
+                if (!is_string($revision)||!hash_equals($expected,$revision)) throw new InvalidArgumentException('Настройки уже изменились. Обновите страницу.');
+                writeJson($dir,'settings',siteSettingsFromPost($_POST));
+            });
+            $_SESSION['notice']='Настройки шаблона сохранены.';
+            header('Location: /admin/#settings',true,303); exit;
+        } elseif ($logged && in_array($action,['toggle_inquiry','delete_inquiry'],true)) {
+            lockRun($dir,'inquiries',function() use($dir,$action) {
+                $rows=loadInquiries($dir);
+                $revision=$_POST['inquiry_revision']??'';
+                $expected=hash('sha256',json_encode($rows,JSON_THROW_ON_ERROR));
+                if (!is_string($revision)||!hash_equals($expected,$revision)) throw new InvalidArgumentException('Обращения уже изменились. Обновите страницу.');
+                $id=$_POST['id']??'';
+                $found=false;
+                foreach ($rows as $key=>$row) {
+                    if (!is_string($id)||!hash_equals($row['id'],$id)) continue;
+                    $found=true;
+                    if ($action==='delete_inquiry') unset($rows[$key]);
+                    else $rows[$key]['read']=!$row['read'];
+                    break;
+                }
+                if (!$found) throw new InvalidArgumentException('Обращение не найдено.');
+                writeJson($dir,'inquiries',array_values($rows));
+            });
+            $_SESSION['notice']=$action==='delete_inquiry'?'Обращение удалено.':'Статус обращения изменён.';
+            header('Location: /admin/#inquiries',true,303); exit;
         } elseif ($logged && in_array($action,['save','delete','add'],true)) {
             lockRun($dir,'projects',function() use($dir,$action) {
                 $rows=loadProjects($dir);
@@ -84,9 +114,15 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 }
 function csrf(): string { return '<input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'">'; }
 $rows=[]; $revision=''; $canEdit=true;
+$settings=defaultSiteSettings(); $settingsRevision=hash('sha256',json_encode($settings,JSON_THROW_ON_ERROR)); $canEditSettings=true;
+$inquiries=[]; $inquiryRevision=hash('sha256',json_encode($inquiries,JSON_THROW_ON_ERROR)); $canManageInquiries=true;
 if ($logged) {
     try { $raw=loadProjects($dir); $revision=hash('sha256',json_encode($raw,JSON_THROW_ON_ERROR)); $rows=sorted($raw); }
     catch(Throwable $ex) { $error='Не удалось прочитать проекты. Сохранение отключено.'; $canEdit=false; }
+    try { $settings=loadSiteSettings($dir); $settingsRevision=hash('sha256',json_encode($settings,JSON_THROW_ON_ERROR)); }
+    catch(Throwable $ex) { $error='Не удалось прочитать настройки шаблона.'; $canEditSettings=false; }
+    try { $inquiryRows=loadInquiries($dir); $inquiryRevision=hash('sha256',json_encode($inquiryRows,JSON_THROW_ON_ERROR)); $inquiries=sortedInquiries($inquiryRows); }
+    catch(Throwable $ex) { $error='Не удалось прочитать обращения.'; $canManageInquiries=false; }
 }
 function fields(array $p): void { ?>
 <label>Название<input name="name" required maxlength="100" value="<?=e($p['name'])?>"></label>
@@ -98,6 +134,21 @@ function fields(array $p): void { ?>
 <label>Порядок<input type="number" name="order" min="0" max="9999" required value="<?=e((string)$p['order'])?>"></label>
 <label class="check"><input type="checkbox" name="visible" value="1" <?=$p['visible']?'checked':''?>> Показывать на сайте</label>
 <?php } ?>
+<?php function settingsFields(array $s): void { ?>
+<label class="wide">Заголовок вкладки браузера<input name="pageTitle" required maxlength="120" value="<?=e($s['pageTitle'])?>"></label>
+<label class="wide">Описание для поисковых систем<textarea name="metaDescription" required maxlength="320" rows="2"><?=e($s['metaDescription'])?></textarea></label>
+<label>Название студии<input name="brandName" required maxlength="50" value="<?=e($s['brandName'])?>"></label>
+<label>Подпись под названием<input name="brandSubtitle" required maxlength="50" value="<?=e($s['brandSubtitle'])?>"></label>
+<label class="wide">Строка над первым экраном<textarea name="heroKicker" required maxlength="180" rows="2"><?=e($s['heroKicker'])?></textarea></label>
+<label class="wide">Заголовок первого экрана<textarea name="heroHeadline" required maxlength="200" rows="2"><?=e($s['heroHeadline'])?></textarea><small>Для переноса на новую строку нажмите Enter.</small></label>
+<label class="wide">Описание первого экрана<textarea name="heroDescription" required maxlength="600" rows="3"><?=e($s['heroDescription'])?></textarea></label>
+<label>Первая строка блока контактов<input name="contactLead" required maxlength="80" value="<?=e($s['contactLead'])?>"></label>
+<label>Акцентная строка блока контактов<input name="contactAccent" required maxlength="120" value="<?=e($s['contactAccent'])?>"></label>
+<label class="wide">Описание блока контактов<textarea name="contactDescription" required maxlength="400" rows="2"><?=e($s['contactDescription'])?></textarea></label>
+<label>Заголовок формы<input name="formTitle" required maxlength="100" value="<?=e($s['formTitle'])?>"></label>
+<label>Текст кнопки отправки<input name="submitLabel" required maxlength="80" value="<?=e($s['submitLabel'])?>"></label>
+<label class="wide">Текст перед формой<textarea name="formDescription" required maxlength="400" rows="2"><?=e($s['formDescription'])?></textarea></label>
+<?php } ?>
 <!doctype html>
 <html lang="ru">
 <head>
@@ -105,7 +156,7 @@ function fields(array $p): void { ?>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>KHAIB / Администрирование</title>
-  <link rel="stylesheet" href="/assets/admin.css?v=2">
+  <link rel="stylesheet" href="/assets/admin.css?v=3">
 </head>
 <body class="<?=$logged?'admin-view':'auth-view'?>">
 <?php if (!$logged): ?>
@@ -132,6 +183,8 @@ function fields(array $p): void { ?>
     <nav aria-label="Разделы панели">
       <a href="#overview">Обзор</a>
       <a href="#projects">Проекты</a>
+      <a href="#settings">Настройки шаблона</a>
+      <a href="#inquiries">Обращения</a>
       <a href="#new">Добавить проект</a>
       <a href="/">Открыть сайт</a>
     </nav>
@@ -146,16 +199,17 @@ function fields(array $p): void { ?>
       <div>
         <span class="eyebrow">KHAIB / CONTROL CENTER</span>
         <h1>Управление сайтом<span class="title-dot">.</span></h1>
-        <p>Портфолио и опубликованные проекты.</p>
+        <p>Тексты страницы, портфолио и обращения клиентов.</p>
       </div>
       <?php if($canEdit):?><a class="top-action" href="#new"><span aria-hidden="true">+</span> Новый проект <b aria-hidden="true">↗</b></a><?php endif;?>
     </header>
     <?php if($error):?><p class="error" role="alert"><?=e($error)?></p><?php endif;?>
     <?php if($notice):?><p class="notice" role="status"><?=e($notice)?></p><?php endif;?>
-    <div class="stats" role="group" aria-label="Статистика проектов">
+    <div class="stats" role="group" aria-label="Обзор сайта">
       <div class="stat-card"><span class="stat-label">Всего проектов</span><strong><?=count($rows)?></strong><span class="stat-foot">В портфолио</span></div>
       <div class="stat-card"><span class="stat-label">Опубликовано</span><strong><?=count(array_filter($rows,static fn($p)=>$p['visible']))?></strong><span class="stat-foot">Видно на сайте</span></div>
       <div class="stat-card"><span class="stat-label">Скрыто</span><strong><?=count(array_filter($rows,static fn($p)=>!$p['visible']))?></strong><span class="stat-foot">Не показывается</span></div>
+      <div class="stat-card"><span class="stat-label">Новые обращения</span><strong><?=count(array_filter($inquiries,static fn($m)=>!$m['read']))?></strong><span class="stat-foot">Ожидают ответа</span></div>
     </div>
     <?php if($canEdit):?>
     <section id="projects" class="admin-section">
@@ -211,6 +265,69 @@ function fields(array $p): void { ?>
       </form>
     </section>
     <?php endif;?>
+    <section id="settings" class="admin-section">
+      <div class="section-heading">
+        <div><span class="eyebrow">РАЗДЕЛ 03 / ОФОРМЛЕНИЕ</span><h2>Настройки шаблона</h2></div>
+      </div>
+      <p class="section-note">Меняйте тексты первого экрана, блока контактов и формы. Структура и визуальный стиль страницы останутся прежними; сохранённые изменения появятся после обновления сайта.</p>
+      <?php if($canEditSettings):?>
+      <form method="post" class="fields panel">
+        <?=csrf()?>
+        <input type="hidden" name="action" value="save_settings">
+        <input type="hidden" name="settings_revision" value="<?=e($settingsRevision)?>">
+        <?php settingsFields($settings);?>
+        <div class="wide actions"><button type="submit">Сохранить настройки <span aria-hidden="true">→</span></button></div>
+      </form>
+      <?php else:?><p class="error" role="alert">Настройки недоступны до восстановления файла данных.</p><?php endif;?>
+    </section>
+    <section id="inquiries" class="admin-section">
+      <div class="section-heading">
+        <div><span class="eyebrow">РАЗДЕЛ 04 / СВЯЗЬ</span><h2>Онлайн-обращения</h2></div>
+        <span class="section-count"><strong><?=count($inquiries)?></strong> обращений</span>
+      </div>
+      <p class="section-note">Новые обращения с формы сайта сохраняются в защищённом хранилище. Ответьте клиенту по указанному контакту; здесь показаны последние 100 обращений.</p>
+      <?php if(!$canManageInquiries):?>
+      <p class="error" role="alert">Не удалось прочитать обращения. Проверьте доступ к хранилищу.</p>
+      <?php elseif(!$inquiries):?>
+      <div class="empty-state"><span aria-hidden="true">✉</span><h3>Пока обращений нет</h3><p>Отправленные через форму сайта сообщения будут появляться здесь.</p></div>
+      <?php else:?>
+      <div class="inquiry-list">
+        <?php foreach(array_slice($inquiries,0,100) as $inquiry):?>
+        <article class="inquiry-card <?=$inquiry['read']?'is-read':'is-new'?>">
+          <div class="inquiry-head">
+            <div class="inquiry-person">
+              <span class="inquiry-state"><span class="tag-dot" aria-hidden="true"></span><?=$inquiry['read']?'Просмотрено':'Новое обращение'?></span>
+              <h3><?=e($inquiry['name'])?></h3>
+            </div>
+            <time datetime="<?=e(gmdate(DATE_ATOM,$inquiry['created_at']))?>"><?=e(date('d.m.Y · H:i',$inquiry['created_at']))?></time>
+          </div>
+          <div class="inquiry-meta">
+            <div><span>КОНТАКТ</span><strong><?=e($inquiry['contact'])?></strong></div>
+            <div><span>УСЛУГА</span><strong><?=e($inquiry['service'])?></strong></div>
+          </div>
+          <?php if($inquiry['message']!==''):?><p class="inquiry-message"><?=e($inquiry['message'])?></p><?php endif;?>
+          <div class="inquiry-actions">
+            <form method="post">
+              <?=csrf()?>
+              <input type="hidden" name="id" value="<?=e($inquiry['id'])?>">
+              <input type="hidden" name="inquiry_revision" value="<?=e($inquiryRevision)?>">
+              <button class="secondary" type="submit" name="action" value="toggle_inquiry"><?=$inquiry['read']?'Отметить непрочитанным':'Отметить прочитанным'?></button>
+            </form>
+            <details class="inquiry-delete">
+              <summary>Удалить</summary>
+              <form method="post">
+                <?=csrf()?>
+                <input type="hidden" name="id" value="<?=e($inquiry['id'])?>">
+                <input type="hidden" name="inquiry_revision" value="<?=e($inquiryRevision)?>">
+                <button class="danger" type="submit" name="action" value="delete_inquiry">Подтвердить удаление</button>
+              </form>
+            </details>
+          </div>
+        </article>
+        <?php endforeach;?>
+      </div>
+      <?php endif;?>
+    </section>
   </main>
 </div>
 <?php endif;?>
