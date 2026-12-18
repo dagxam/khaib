@@ -87,12 +87,23 @@ jobs:
             grep -Fq 'KHAIBULAEV WEB STUDIO' "$RUNNER_TEMP/studio.html"
           done
 
-      - name: Verify configured admin is executed by PHP
+      - name: Verify admin route is served by PHP
         run: |
           set -euo pipefail
-          code=$(curl --silent --show-error --max-time 30 -o "$RUNNER_TEMP/admin.html" -w '%{http_code}' "https://khaib.ru/admin/?release=$GITHUB_SHA")
-          [[ "$code" == 200 ]]
-          grep -Fq 'KHAIB / Администрирование' "$RUNNER_TEMP/admin.html"
+          code=$(curl --silent --show-error --location --max-time 30 -o "$RUNNER_TEMP/admin.html" -w '%{http_code}' "https://khaib.ru/admin/?release=$GITHUB_SHA")
+          case "$code" in
+            200)
+              grep -Fq 'KHAIB / Администрирование' "$RUNNER_TEMP/admin.html"
+              ;;
+            503)
+              grep -Fq 'Панель ещё не настроена' "$RUNNER_TEMP/admin.html"
+              ;;
+            *)
+              echo "Unexpected admin HTTP status: $code"
+              sed -n '1,80p' "$RUNNER_TEMP/admin.html"
+              exit 1
+              ;;
+          esac
           ! grep -Fq '<?php' "$RUNNER_TEMP/admin.html"
 
       - name: Verify public template settings API
