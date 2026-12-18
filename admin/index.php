@@ -12,7 +12,7 @@ $hash=is_array($config) && is_string($config['password_hash']??null) ? $config['
 $login=is_array($config) && is_string($config['username']??null) ? $config['username'] : 'admin';
 if (!$dir || !is_writable($dir) || !password_get_info($hash)['algo']) {
     http_response_code(503);
-    echo '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/admin.css"><title>KHAIB / Администрирование</title><main class="auth"><h1>KHAIB / Администрирование</h1><p>Админ-панель ещё не настроена. Вход отключён до настройки защищённого хранилища.</p><a href="/">На сайт</a></main></html>';
+    echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/assets/admin.css?v=2"><title>KHAIB / Администрирование</title></head><body class="auth-view"><main class="auth auth-setup"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><span class="eyebrow">НАСТРОЙКА ДОСТУПА</span><h1>Панель ещё не настроена</h1><p>Вход отключён до настройки защищённого хранилища.</p><a href="/">← Вернуться на сайт</a></main></body></html>';
     exit;
 }
 ini_set('session.use_strict_mode','1');
@@ -98,15 +98,121 @@ function fields(array $p): void { ?>
 <label>Порядок<input type="number" name="order" min="0" max="9999" required value="<?=e((string)$p['order'])?>"></label>
 <label class="check"><input type="checkbox" name="visible" value="1" <?=$p['visible']?'checked':''?>> Показывать на сайте</label>
 <?php } ?>
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>KHAIB / Администрирование</title><link rel="stylesheet" href="/assets/admin.css?v=1"></head><body>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>KHAIB / Администрирование</title>
+  <link rel="stylesheet" href="/assets/admin.css?v=2">
+</head>
+<body class="<?=$logged?'admin-view':'auth-view'?>">
 <?php if (!$logged): ?>
-<main class="auth"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><span class="eyebrow">ЗАКРЫТЫЙ ДОСТУП</span><h1>Администрирование</h1><p>Войдите для управления сайтом.</p><?php if($error):?><p class="error" role="alert"><?=e($error)?></p><?php endif;?>
-<form method="post"><?=csrf()?><input type="hidden" name="action" value="login"><label>Логин<input name="username" required autocomplete="username" maxlength="100"></label><label>Пароль<input type="password" name="password" required autocomplete="current-password" maxlength="256"></label><button>Войти →</button></form><a href="/">← На сайт</a></main>
+<main class="auth">
+  <img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240">
+  <span class="eyebrow">ЗАЩИЩЁННЫЙ ДОСТУП</span>
+  <h1>Администрирование</h1>
+  <p>Войдите, чтобы обновлять портфолио и управлять опубликованными проектами.</p>
+  <?php if($error):?><p class="error" role="alert"><?=e($error)?></p><?php endif;?>
+  <form method="post">
+    <?=csrf()?>
+    <input type="hidden" name="action" value="login">
+    <label>Логин<input name="username" required autocomplete="username" maxlength="100"></label>
+    <label>Пароль<input type="password" name="password" required autocomplete="current-password" maxlength="256"></label>
+    <button type="submit">Войти в панель</button>
+  </form>
+  <a href="/">← Вернуться на сайт</a>
+</main>
 <?php else: ?>
-<div class="shell"><aside><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="190"><span class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</span><nav><a href="#overview">Обзор</a><a href="#projects">Проекты</a><a href="#new">Добавить проект</a><a href="/">Открыть сайт ↗</a></nav><form method="post"><?=csrf()?><input type="hidden" name="action" value="logout"><button class="secondary">Выйти</button></form></aside>
-<main class="dashboard"><header id="overview"><span class="eyebrow">KHAIB / CONTROL CENTER</span><h1>Управление сайтом</h1><p>Портфолио и опубликованные проекты.</p></header>
-<?php if($error):?><p class="error" role="alert"><?=e($error)?></p><?php endif;?><?php if($notice):?><p class="notice" role="status"><?=e($notice)?></p><?php endif;?>
-<div class="stats"><div>Всего проектов<strong><?=count($rows)?></strong></div><div>Опубликовано<strong><?=count(array_filter($rows,static fn($p)=>$p['visible']))?></strong></div><div>Скрыто<strong><?=count(array_filter($rows,static fn($p)=>!$p['visible']))?></strong></div></div>
-<?php if($canEdit):?><section id="projects"><h2>Проекты</h2><?php foreach($rows as $p):?><details class="panel"><summary><img src="/assets/<?=e($p['image'])?>" alt=""><span><?=e($p['name'])?><small><?=e($p['subtitle'])?></small></span><span class="tag"><?=$p['visible']?'Опубликован':'Скрыт'?></span></summary><form method="post" class="fields"><?=csrf()?><input type="hidden" name="id" value="<?=e($p['id'])?>"><input type="hidden" name="revision" value="<?=e($revision)?>"><?php fields($p);?><div class="wide actions"><button name="action" value="save">Сохранить</button></div></form><details class="delete"><summary>Удаление проекта</summary><p>Проект будет удалён из портфолио.</p><form method="post"><?=csrf()?><input type="hidden" name="id" value="<?=e($p['id'])?>"><input type="hidden" name="revision" value="<?=e($revision)?>"><button class="danger" name="action" value="delete">Подтвердить удаление</button></form></details></details><?php endforeach;?></section>
-<section id="new"><h2>Добавить проект</h2><form method="post" class="fields panel"><?=csrf()?><input type="hidden" name="revision" value="<?=e($revision)?>"><?php fields(['name'=>'','subtitle'=>'','description'=>'','url'=>'','category'=>'apps','image'=>'project4.webp','order'=>100,'visible'=>true]);?><div class="wide"><button name="action" value="add">Добавить проект</button></div></form></section><?php endif;?></main></div>
-<?php endif;?></body></html>
+<div class="shell">
+  <aside aria-label="Навигация панели управления">
+    <img src="/assets/logo-khaibulaev-original.webp" alt="KHAIBULAEV WEB STUDIO" width="190">
+    <span class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</span>
+    <nav aria-label="Разделы панели">
+      <a href="#overview">Обзор</a>
+      <a href="#projects">Проекты</a>
+      <a href="#new">Добавить проект</a>
+      <a href="/">Открыть сайт</a>
+    </nav>
+    <form method="post" class="logout">
+      <?=csrf()?>
+      <input type="hidden" name="action" value="logout">
+      <button class="secondary" type="submit">Выйти</button>
+    </form>
+  </aside>
+  <main class="dashboard">
+    <header class="dashboard-header" id="overview">
+      <div>
+        <span class="eyebrow">KHAIB / CONTROL CENTER</span>
+        <h1>Управление сайтом<span class="title-dot">.</span></h1>
+        <p>Портфолио и опубликованные проекты.</p>
+      </div>
+      <?php if($canEdit):?><a class="top-action" href="#new"><span aria-hidden="true">+</span> Новый проект <b aria-hidden="true">↗</b></a><?php endif;?>
+    </header>
+    <?php if($error):?><p class="error" role="alert"><?=e($error)?></p><?php endif;?>
+    <?php if($notice):?><p class="notice" role="status"><?=e($notice)?></p><?php endif;?>
+    <div class="stats" role="group" aria-label="Статистика проектов">
+      <div class="stat-card"><span class="stat-label">Всего проектов</span><strong><?=count($rows)?></strong><span class="stat-foot">В портфолио</span></div>
+      <div class="stat-card"><span class="stat-label">Опубликовано</span><strong><?=count(array_filter($rows,static fn($p)=>$p['visible']))?></strong><span class="stat-foot">Видно на сайте</span></div>
+      <div class="stat-card"><span class="stat-label">Скрыто</span><strong><?=count(array_filter($rows,static fn($p)=>!$p['visible']))?></strong><span class="stat-foot">Не показывается</span></div>
+    </div>
+    <?php if($canEdit):?>
+    <section id="projects" class="admin-section">
+      <div class="section-heading">
+        <div><span class="eyebrow">РАЗДЕЛ 01 / КОНТЕНТ</span><h2>Портфолио</h2></div>
+        <span class="section-count"><strong><?=count($rows)?></strong> записей</span>
+      </div>
+      <p class="section-note">Откройте карточку, чтобы изменить детали. Порядок публикации задаётся числом в настройках проекта.</p>
+      <?php if($rows):?>
+      <div class="project-list">
+        <?php foreach($rows as $p):?>
+        <details class="project-card">
+          <summary>
+            <img src="/assets/<?=e($p['image'])?>" alt="">
+            <span class="project-info"><strong><?=e($p['name'])?></strong><small><?=e($p['subtitle'])?></small></span>
+            <span class="project-category"><?=e(categories()[$p['category']]??'Проект')?></span>
+            <span class="tag <?=$p['visible']?'is-live':'is-hidden'?>"><span class="tag-dot" aria-hidden="true"></span><?=$p['visible']?'Опубликован':'Скрыт'?></span>
+          </summary>
+          <form method="post" class="fields">
+            <?=csrf()?>
+            <input type="hidden" name="id" value="<?=e($p['id'])?>">
+            <input type="hidden" name="revision" value="<?=e($revision)?>">
+            <?php fields($p);?>
+            <div class="wide actions"><button type="submit" name="action" value="save">Сохранить изменения <span aria-hidden="true">→</span></button></div>
+          </form>
+          <details class="delete">
+            <summary>Удалить этот проект</summary>
+            <p>Карточка будет удалена из портфолио. Это действие нельзя отменить.</p>
+            <form method="post">
+              <?=csrf()?>
+              <input type="hidden" name="id" value="<?=e($p['id'])?>">
+              <input type="hidden" name="revision" value="<?=e($revision)?>">
+              <button class="danger" type="submit" name="action" value="delete">Подтвердить удаление</button>
+            </form>
+          </details>
+        </details>
+        <?php endforeach;?>
+      </div>
+      <?php else:?>
+      <div class="empty-state"><span aria-hidden="true">+</span><h3>Пока нет проектов</h3><p>Добавьте первую работу — она появится в портфолио сайта после публикации.</p></div>
+      <?php endif;?>
+    </section>
+    <section id="new" class="admin-section">
+      <div class="section-heading">
+        <div><span class="eyebrow">РАЗДЕЛ 02 / НОВАЯ РАБОТА</span><h2>Добавить проект</h2></div>
+      </div>
+      <p class="section-note">Заполните основные данные, выберите изображение и категорию для карточки.</p>
+      <form method="post" class="fields panel">
+        <?=csrf()?>
+        <input type="hidden" name="revision" value="<?=e($revision)?>">
+        <?php fields(['name'=>'','subtitle'=>'','description'=>'','url'=>'','category'=>'apps','image'=>'project4.webp','order'=>100,'visible'=>true]);?>
+        <div class="wide"><button type="submit" name="action" value="add">Добавить в портфолио <span aria-hidden="true">→</span></button></div>
+      </form>
+    </section>
+    <?php endif;?>
+  </main>
+</div>
+<?php endif;?>
+</body>
+</html>
