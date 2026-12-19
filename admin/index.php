@@ -22,7 +22,8 @@ if (!$dir) {
 if (!$dir || !is_writable($dir) || !password_get_info($hash)['algo']) {
     http_response_code(503);
     echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/assets/admin.css?v=4"><title>KHAIB / Администрирование</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/kh.svg?v=20261219"></head><body class="auth-view"><main class="auth auth-setup"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><span class="eyebrow">НАСТРОЙКА ДОСТУПА</span><h1>Панель ещё не настроена</h1><p>Вход отключён до настройки защищённого хранилища.</p><a href="/">← Вернуться на сайт</a></main></body></html>';
+  <link rel="icon" type="image/webp" href="/assets/kh-only.webp?v=20261219b">
+  </head><body class="auth-view"><main class="auth auth-setup"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><span class="eyebrow">НАСТРОЙКА ДОСТУПА</span><h1>Панель ещё не настроена</h1><p>Вход отключён до настройки защищённого хранилища.</p><a href="/">← Вернуться на сайт</a></main></body></html>';
     exit;
 }
 ini_set('session.use_strict_mode','1');
@@ -200,6 +201,7 @@ function fields(array $p): void { ?>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>KHAIB / Администрирование</title>
+  <link rel="icon" type="image/webp" href="/assets/kh-only.webp?v=20261219b">
   <link rel="stylesheet" href="/assets/admin.css?v=4">
 </head>
 <body class="<?=$logged?'admin-view':'auth-view'?>">
