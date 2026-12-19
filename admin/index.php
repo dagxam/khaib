@@ -64,6 +64,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $_SESSION=[]; session_destroy();
             setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
             header('Location: /admin/',true,303); exit;
+        } elseif ($logged && $action==='change_account' && isset($_POST['generate_password'])) {
+            $_SESSION['generated_password']=bin2hex(random_bytes(16));
+            header('Location: /admin/#account',true,303); exit;
         } elseif ($logged && $action==='change_account') {
             $user=$_POST['username']??null; $current=$_POST['current_password']??null; $pass=$_POST['password']??null;
             if (!is_string($user)||!preg_match('/^[a-zA-Z0-9_.-]{3,64}$/D',$user)||!is_string($current)||strlen($current)>1024||!is_string($pass)||strlen($pass)<12||strlen($pass)>72||str_contains($pass,chr(0))||$pass!==($_POST['confirm']??null)) throw new InvalidArgumentException('Проверьте логин и новый пароль (12–72 байта).');
@@ -254,9 +257,11 @@ function fields(array $p): void { ?>
         <input type="hidden" name="action" value="change_account">
         <label>Логин<input name="username" required maxlength="64" value="<?=e($login)?>" autocomplete="username"></label>
         <label>Текущий пароль<input type="password" name="current_password" required autocomplete="current-password"></label>
-        <label>Новый пароль<input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
-        <label>Повторите новый пароль<input type="password" name="confirm" required minlength="12" autocomplete="new-password"></label>
-        <div class="wide actions"><button type="submit">Сохранить данные входа</button></div>
+        <?php $generated=(string)($_SESSION['generated_password']??''); unset($_SESSION['generated_password']); ?>
+        <?php if($generated!==''):?><p class="wide notice">Новый пароль сгенерирован. Сохраните его в менеджере паролей: <code><?=e($generated)?></code>. Для применения введите текущий пароль и нажмите «Сохранить данные входа».</p><?php endif;?>
+        <label>Новый пароль<input type="password" name="password" required minlength="12" autocomplete="new-password" value="<?=e($generated)?>"></label>
+        <label>Повторите новый пароль<input type="password" name="confirm" required minlength="12" autocomplete="new-password" value="<?=e($generated)?>"></label>
+        <div class="wide actions"><button type="submit" name="generate_password" value="1" formnovalidate class="secondary">Сгенерировать пароль</button><button type="submit">Сохранить данные входа</button></div>
       </form>
     </section>
     <div class="stats" role="group" aria-label="Обзор сайта">
