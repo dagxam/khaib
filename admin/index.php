@@ -19,33 +19,6 @@ if (!$dir) {
         $dir=privateDir();
     }
 }
-if ($dir && is_writable($dir) && !file_exists($dir.'/config.json') && !is_link($dir.'/config.json')) {
-    ini_set('session.use_strict_mode','1');
-    session_name('KHAIB_ADMIN');
-    session_set_cookie_params(['lifetime'=>0,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
-    session_start();
-    $_SESSION['csrf']??=bin2hex(random_bytes(32));
-    $error='';
-    if ($_SERVER['REQUEST_METHOD']==='POST') {
-        try {
-            $token=$_POST['csrf']??null;
-            $user=$_POST['username']??null;
-            $pass=$_POST['password']??null;
-            if (!is_string($token)||!hash_equals($_SESSION['csrf'],$token)) throw new RuntimeException('Обновите страницу.');
-            if (!is_string($user)||!preg_match('/^[a-zA-Z0-9_.-]{3,64}$/D',$user)||!is_string($pass)||strlen($pass)<12||strlen($pass)>72||str_contains($pass,chr(0))||$pass!==($_POST['confirm']??null)) throw new RuntimeException('Проверьте логин и пароль (12–72 байта).');
-            lockRun($dir,'config',function() use($dir,$user,$pass) {
-                clearstatcache(true,$dir.'/config.json');
-                if (file_exists($dir.'/config.json')||is_link($dir.'/config.json')) throw new RuntimeException('Регистрация закрыта.');
-                writeJson($dir,'config',['username'=>$user,'password_hash'=>password_hash($pass,PASSWORD_DEFAULT)]);
-            });
-            $_SESSION=[]; session_regenerate_id(true);
-            header('Location: /admin/',true,303); exit;
-        } catch (Throwable $ex) { $error='Регистрация не выполнена. Проверьте данные или обновите страницу.'; }
-    }
-    http_response_code(503);
-    echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/admin.css?v=4"><title>KHAIB / Регистрация</title></head><body class="auth-view"><main class="auth auth-setup"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><h1>Панель ещё не настроена</h1><p>Создайте первого администратора.</p><p>'.e($error).'</p><form method="post"><input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'"><label>Логин<input name="username" required autocomplete="username"></label><label>Пароль<input type="password" name="password" required minlength="12" autocomplete="new-password"></label><label>Повторите пароль<input type="password" name="confirm" required autocomplete="new-password"></label><button type="submit">Создать администратора</button></form></main></body></html>';
-    exit;
-}
 if (!$dir || !is_writable($dir) || !password_get_info($hash)['algo']) {
     http_response_code(503);
     echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/assets/admin.css?v=4"><title>KHAIB / Администрирование</title></head><body class="auth-view"><main class="auth auth-setup"><img src="/assets/logo-khaibulaev-original.webp" alt="KHAIB" width="240"><span class="eyebrow">НАСТРОЙКА ДОСТУПА</span><h1>Панель ещё не настроена</h1><p>Вход отключён до настройки защищённого хранилища.</p><a href="/">← Вернуться на сайт</a></main></body></html>';
@@ -90,6 +63,17 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         } elseif ($logged && $action==='logout') {
             $_SESSION=[]; session_destroy();
             setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+            header('Location: /admin/',true,303); exit;
+        } elseif ($logged && $action==='change_account') {
+            $user=$_POST['username']??null; $current=$_POST['current_password']??null; $pass=$_POST['password']??null;
+            if (!is_string($user)||!preg_match('/^[a-zA-Z0-9_.-]{3,64}$/D',$user)||!is_string($current)||strlen($current)>1024||!is_string($pass)||strlen($pass)<12||strlen($pass)>72||str_contains($pass,chr(0))||$pass!==($_POST['confirm']??null)) throw new InvalidArgumentException('Проверьте логин и новый пароль (12–72 байта).');
+            lockRun($dir,'config',function() use($dir,$user,$current,$pass,$version) {
+                $cfg=json_decode((string)file_get_contents($dir.'/config.json'),true,512,JSON_THROW_ON_ERROR);
+                if (!is_array($cfg)||!is_string($cfg['password_hash']??null)||!is_string($cfg['username']??null)||!hash_equals($version,hash('sha256',$cfg['password_hash']."\0".$cfg['username']))||!password_verify($current,$cfg['password_hash'])) throw new InvalidArgumentException('Текущий пароль неверен или сеанс устарел.');
+                $cfg['username']=$user; $cfg['password_hash']=password_hash($pass,PASSWORD_DEFAULT);
+                writeJson($dir,'config',$cfg);
+            });
+            $_SESSION=[]; session_regenerate_id(true);
             header('Location: /admin/',true,303); exit;
         } elseif ($logged && $action==='save_settings') {
             lockRun($dir,'settings',function() use($dir) {
@@ -240,6 +224,7 @@ function fields(array $p): void { ?>
       <a href="#overview">Обзор</a>
       <a href="#projects">Проекты</a>
       <a href="#settings">Настройки шаблона</a>
+      <a href="#account">Безопасность</a>
       <a href="#inquiries">Онлайн-обращения</a>
       <a href="#new">Добавить проект</a>
       <a href="/">Открыть сайт</a>
@@ -261,6 +246,19 @@ function fields(array $p): void { ?>
     </header>
     <?php if($error):?><p class="error" role="alert"><?=e($error)?></p><?php endif;?>
     <?php if($notice):?><p class="notice" role="status"><?=e($notice)?></p><?php endif;?>
+    <section id="account" class="admin-section">
+      <div class="section-heading"><div><span class="eyebrow">ЗАЩИЩЁННЫЙ ДОСТУП</span><h2>Безопасность аккаунта</h2></div></div>
+      <p class="section-note">Регистрация закрыта. После изменения данных войдите заново.</p>
+      <form method="post" class="fields">
+        <?=csrf()?>
+        <input type="hidden" name="action" value="change_account">
+        <label>Логин<input name="username" required maxlength="64" value="<?=e($login)?>" autocomplete="username"></label>
+        <label>Текущий пароль<input type="password" name="current_password" required autocomplete="current-password"></label>
+        <label>Новый пароль<input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+        <label>Повторите новый пароль<input type="password" name="confirm" required minlength="12" autocomplete="new-password"></label>
+        <div class="wide actions"><button type="submit">Сохранить данные входа</button></div>
+      </form>
+    </section>
     <div class="stats" role="group" aria-label="Обзор сайта">
       <div class="stat-card"><span class="stat-label">Всего проектов</span><strong><?=count($rows)?></strong><span class="stat-foot">В портфолио</span></div>
       <div class="stat-card"><span class="stat-label">Опубликовано</span><strong><?=count(array_filter($rows,static fn($p)=>$p['visible']))?></strong><span class="stat-foot">Видно на сайте</span></div>
