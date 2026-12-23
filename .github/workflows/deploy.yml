@@ -1,4 +1,4 @@
-name: Deploy khaib.ru (FTPS)
+name: Deploy khaib.ru (FTP)
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       - name: Checkout current main
         uses: actions/checkout@v4
 
-      - name: Verify FTPS deployment configuration
+      - name: Verify FTP deployment configuration
         id: config
         shell: bash
         env:
@@ -37,7 +37,7 @@ jobs:
             exit 1
           fi
           if [[ "$FTP_REMOTE_DIR" == *'..'* || "$FTP_REMOTE_DIR" == *'\\'* ]]; then
-            echo "::error title=Invalid FTPS target::KHAIB_FTP_REMOTE_DIR must not contain '..' or backslashes."
+            echo "::error title=Invalid FTP target::KHAIB_FTP_REMOTE_DIR must not contain '..' or backslashes."
             exit 1
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -65,14 +65,14 @@ jobs:
           test -s ./site-deploy/assets/style.css
           test -s ./site-deploy/assets/script.js
 
-      - name: Upload to khaib.ru by encrypted FTPS
+      - name: Upload to khaib.ru by FTP (unencrypted; owner-approved)
         if: steps.config.outputs.ready == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.KHAIB_FTP_HOST }}
           username: ${{ secrets.KHAIB_FTP_USERNAME }}
           password: ${{ secrets.KHAIB_FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           port: ${{ vars.KHAIB_FTP_PORT || 21 }}
           local-dir: ./site-deploy/
           server-dir: ${{ endsWith(vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR, '/') && (vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR) || format('{0}/', vars.KHAIB_FTP_REMOTE_DIR || secrets.KHAIB_FTP_REMOTE_DIR) }}
