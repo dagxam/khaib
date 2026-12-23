@@ -11,13 +11,13 @@ function privateDir(): ?string {
 function defaults(): array {
     return [
         ['id'=>'urovia','name'=>'UROVIA','subtitle'=>'Образовательная платформа','description'=>'Цифровая платформа для заданий, тестирования и работы с результатами обучения.','url'=>'https://urovia.ru/','image'=>'project1.webp','category'=>'education','order'=>10,'visible'=>true],
-        ['id'=>'cms','name'=>'CMS DAGSTUDIO','subtitle'=>'Система управления сайтами','description'=>'Система управления сайтами с административной панелью.','url'=>'http://cms.dagstudio.ru/','image'=>'project-cms-dagstudio.svg','category'=>'cms','order'=>20,'visible'=>true],
+        ['id'=>'football','name'=>'KHAIB FOOTBALL MANAGER','subtitle'=>'Управление футбольным клубом','description'=>'Выбирайте состав и тактику на матч, находите усиление на трансферном рынке и готовьте игроков в молодёжке и академии.','url'=>'https://football.khaib.ru/','image'=>'project-khaib-football.svg','category'=>'games','order'=>20,'visible'=>true],
         ['id'=>'quiz','name'=>'Исламская викторина','subtitle'=>'Игра: вопросы и ответы','description'=>'Игра с вопросами и вариантами ответов на тему ислама.','url'=>'https://game.dagstudio.ru/','image'=>'project-islam-quiz.svg','category'=>'games','order'=>30,'visible'=>true],
-        ['id'=>'player','name'=>'KHAIB PLAYER','subtitle'=>'Музыкальный плеер','description'=>'Музыкальный веб-плеер с адаптивным интерфейсом и подборками треков.','url'=>'https://pl.dagstudio.ru/','image'=>'project4.webp','category'=>'apps','order'=>40,'visible'=>true],
+        ['id'=>'player','name'=>'KHAIB Player','subtitle'=>'Музыка и плейлисты','description'=>'Найдите трек, соберите плейлист и управляйте очередью воспроизведения. Плеер доступен в браузере и на Android.','url'=>'https://pl.khaib.ru/','image'=>'project-khaib-player.svg','category'=>'apps','order'=>40,'visible'=>true],
     ];
 }
 function categories(): array { return ['education'=>'Образование','cms'=>'CMS','games'=>'Игры','apps'=>'Приложения']; }
-function images(): array { return ['project1.webp','project2.webp','project3.webp','project4.webp','project-cms-dagstudio.svg','project-islam-quiz.svg','kh-only.webp']; }
+function images(): array { return ['project1.webp','project2.webp','project3.webp','project4.webp','project-cms-dagstudio.svg','project-islam-quiz.svg','project-khaib-football.svg','project-khaib-player.svg','kh-only.webp']; }
 function defaultSiteSettings(): array {
     return [
         'pageTitle'=>'KHAIBULAEV WEB STUDIO — Профессиональные веб-решения',
