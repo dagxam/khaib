@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">KHAIB Football Manager</title>
+  <desc id="desc">Тактический планшет клуба: расстановка 4–3–3 на изумрудном поле.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#192c28"/><stop offset=".54" stop-color="#101c1b"/><stop offset="1" stop-color="#091312"/></linearGradient>
+    <linearGradient id="grass" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#26463b"/><stop offset=".65" stop-color="#274a3e"/><stop offset="1" stop-color="#162e27"/></linearGradient>
+    <pattern id="stripes" width="250" height="50" patternUnits="userSpaceOnUse"><rect width="250" height="25" fill="#d2edc5" opacity=".045"/></pattern>
+    <pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r="1" fill="#abc0ab" opacity=".19"/></pattern>
+    <linearGradient id="foil" x2=".95" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#edd8ae"/><stop offset="1" stop-color="#ba9867"/></linearGradient>
+    <g id="player"><circle r="11.5" cy="2" fill="#0c1a16" opacity=".65"/><circle r="10.5" fill="#deedcf" stroke="#f0f9e6" stroke-width="1"/><circle r="3.8" fill="#305246"/></g>
+    <g id="captain"><circle r="12" cy="2" fill="#0c1a16" opacity=".65"/><circle r="10.5" fill="url(#foil)" stroke="#ffedc5" stroke-width="1"/><circle r="3.8" fill="#60513a"/></g>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto" markerUnits="userSpaceOnUse"><path d="m0 0 5 2.5-5 2.5" fill="none" stroke="#f1cf82" stroke-width="1.5"/></marker>
+  </defs>
+  <rect x="1" y="1" width="798" height="478" rx="26" fill="url(#bg)" stroke="#716248" stroke-width="2"/>
+  <rect x="9" y="9" width="782" height="462" rx="20" fill="none" stroke="#bca784" opacity=".16"/>
+  <path d="M288 477 560 4h210L509 477z" fill="#648a74" opacity=".055"/>
+  <path d="M342 472 604 9M370 471 632 9" fill="none" stroke="#a9c5a6" opacity=".08"/>
+  <path d="M9 335h364v128H26q-17 0-17-17z" fill="url(#dots)" opacity=".51"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g transform="translate(48 48)">
+      <path d="M0 0h32v23c0 12-10 18-16 21C10 41 0 35 0 23Z" fill="none" stroke="#d7bb8c" stroke-width="2.3"/>
+      <path d="M8 11v17m0-7 12-11m-9 10 11 10" fill="none" stroke="#e8d1a9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="96" y="72" font-size="15" font-weight="700" letter-spacing="3.4" fill="#e1cfac">KHAIB</text>
+    <text x="96" y="89" font-size="9" letter-spacing="2.5" fill="#a2b3a5">CLUB EDITION</text>
+    <path d="M48 135h45" stroke="#c6a674" stroke-width="2"/>
+    <text x="47" y="169" font-size="14" letter-spacing="2.9" fill="#c2d0bd">КЛУБНАЯ СТРАТЕГИЯ</text>
+    <text x="42" y="235" font-size="61" font-weight="800" letter-spacing="-2.8" fill="#f3f1df">FOOTBALL</text>
+    <text x="46" y="281" font-size="43" font-weight="700" letter-spacing=".3" fill="#dec69d">MANAGER</text>
+    <text x="49" y="334" font-size="18" fill="#c5d2c4">Твой клуб. Твоя тактика.</text>
+    <path d="M48 393h266" stroke="#879787" opacity=".37"/>
+    <circle cx="55" cy="416" r="3" fill="#bdd5a0"/><text x="68" y="421" font-size="12" letter-spacing="2" fill="#aabdac">ТАКТИЧЕСКАЯ ДОСКА</text>
+  </g>
+  <g transform="translate(399 36)">
+    <rect x="4" y="8" width="346" height="405" rx="18" fill="#06100c" opacity=".7"/>
+    <rect width="346" height="405" rx="18" fill="#142720" stroke="#8e9779" stroke-width="1.5"/>
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="700"><circle cx="25" cy="24" r="4" fill="#b9d695"/><text x="38" y="29" fill="#d2e0c8" font-size="11.5" letter-spacing="1.7">РАССТАНОВКА</text><text x="321" y="30" text-anchor="end" fill="#efd4a6" font-size="16" letter-spacing="2">4–3–3</text></g>
+    <rect x="13" y="43" width="320" height="349" rx="9" fill="url(#grass)"/>
+    <rect x="13" y="43" width="320" height="349" rx="9" fill="url(#stripes)"/>
+    <g fill="none" stroke="#c8d9ba" stroke-width="1.3" opacity=".67">
+      <path d="M28 57h290v320H28zm0 160h290"/>
+      <circle cx="173" cy="217" r="32"/><circle cx="173" cy="217" r="2" fill="#c8d9ba"/>
+      <path d="M107 57v47h132V57m-99 0v19h66V57M107 377v-47h132v47m-99 0v-19h66v19"/>
+      <path d="M151 104q22 23 44 0m-44 226q22-23 44 0"/>
+      <path d="M28 64q7 0 7-7m276 0q0 7 7 7M28 370q7 0 7 7m276 0q0-7 7-7"/>
+    </g>
+    <g fill="none" stroke="#f1cf82" stroke-width="1.8" stroke-dasharray="4.3 5.2" stroke-linecap="round" opacity=".86" marker-end="url(#arrow)">
+      <path d="M179 196q49-10 63-53"/><path d="M93 232q-21-46-13-86"/><path d="M236 287q30-12 33-38"/>
+    </g>
+    <use href="#captain" x="173" y="353"/>
+    <use href="#player" x="61" y="285"/><use href="#player" x="137" y="299"/><use href="#player" x="209" y="299"/><use href="#player" x="286" y="285"/>
+    <use href="#player" x="94" y="235"/><use href="#captain" x="173" y="202"/><use href="#player" x="251" y="235"/>
+    <use href="#player" x="77" y="130"/><use href="#player" x="173" y="105"/><use href="#player" x="270" y="130"/>
+  </g>
+</svg>

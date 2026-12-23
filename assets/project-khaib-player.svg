@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-labelledby="title desc">
+  <title id="title">KHAIB Player</title>
+  <desc id="desc">Графитовый проигрыватель с виниловой пластинкой, розовой этикеткой и звуковой волной.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#282129"/><stop offset=".55" stop-color="#18161d"/><stop offset="1" stop-color="#100f14"/></linearGradient>
+    <radialGradient id="disc" cx=".35" cy=".29" r=".77"><stop stop-color="#48404a"/><stop offset=".36" stop-color="#28252e"/><stop offset=".7" stop-color="#15141b"/><stop offset=".89" stop-color="#2a242e"/><stop offset="1" stop-color="#121117"/></radialGradient>
+    <linearGradient id="rose" x2=".9" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#e4b7b2"/><stop offset=".55" stop-color="#bd858e"/><stop offset="1" stop-color="#965e70"/></linearGradient>
+    <linearGradient id="needle" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f5d9c9"/><stop offset=".45" stop-color="#9d9094"/><stop offset="1" stop-color="#d5adb2"/></linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#c8a9b5" opacity=".16"/></pattern>
+    <clipPath id="card"><rect x="4" y="4" width="792" height="472" rx="22"/></clipPath>
+    <clipPath id="discclip"><circle cx="600" cy="203" r="177"/></clipPath>
+  </defs>
+  <rect x="1" y="1" width="798" height="478" rx="26" fill="url(#bg)" stroke="#74626a" stroke-width="2"/>
+  <rect x="9" y="9" width="782" height="462" rx="20" fill="none" stroke="#c6a7af" opacity=".15"/>
+  <g clip-path="url(#card)">
+    <path d="M277 479 572 2h134L413 479z" fill="#c78e9e" opacity=".04"/>
+    <path d="M314 479 611 2" fill="none" stroke="#d6afab" opacity=".12"/>
+    <path d="M14 316h360v100H14z" fill="url(#dots)" opacity=".6"/>
+    <circle cx="604" cy="213" r="181" fill="#0c0b10" opacity=".66"/>
+    <circle cx="600" cy="203" r="180" fill="#0d0e12" stroke="#796a74" stroke-width="1.5"/>
+    <circle cx="600" cy="203" r="177" fill="url(#disc)"/>
+    <g clip-path="url(#discclip)" fill="#e7d6df">
+      <path d="M600 203 462 48l68-22z" opacity=".09"/><path d="M600 203 530 26l13-3z" opacity=".16"/>
+      <path d="M600 203 759 320l-52 55z" opacity=".067"/><path d="m600 203 75 169-14 3z" opacity=".1"/>
+    </g>
+    <g transform="translate(600 203)" fill="none" stroke="#c0acb9" opacity=".25"><circle r="69" stroke-width="1"/><circle r="73" stroke-width="0.6"/><circle r="77" stroke-width="0.6"/><circle r="81" stroke-width="0.6"/><circle r="85" stroke-width="1"/><circle r="89" stroke-width="0.6"/><circle r="93" stroke-width="0.6"/><circle r="97" stroke-width="0.6"/><circle r="101" stroke-width="1"/><circle r="105" stroke-width="0.6"/><circle r="109" stroke-width="0.6"/><circle r="113" stroke-width="0.6"/><circle r="117" stroke-width="1"/><circle r="121" stroke-width="0.6"/><circle r="125" stroke-width="0.6"/><circle r="129" stroke-width="0.6"/><circle r="133" stroke-width="1"/><circle r="137" stroke-width="0.6"/><circle r="141" stroke-width="0.6"/><circle r="145" stroke-width="0.6"/><circle r="149" stroke-width="1"/><circle r="153" stroke-width="0.6"/><circle r="157" stroke-width="0.6"/><circle r="161" stroke-width="0.6"/><circle r="165" stroke-width="1"/><circle r="169" stroke-width="0.6"/><circle r="173" stroke-width="0.6"/></g>
+    <circle cx="600" cy="203" r="64" fill="url(#rose)" stroke="#ebc4c6" stroke-width="1.3"/>
+    <circle cx="600" cy="203" r="56" fill="none" stroke="#673e4f" stroke-dasharray="1 3" opacity=".66"/>
+    <path d="M575 188h50M575 218h50" stroke="#653e4e" opacity=".54"/>
+    <text x="600" y="178" text-anchor="middle" fill="#442e39" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="2">KHAIB</text>
+    <circle cx="600" cy="203" r="7" fill="#15151b"/><circle cx="599" cy="201" r="2" fill="#bbb2b6"/>
+    <text x="600" y="236" text-anchor="middle" fill="#4a303e" font-family="Arial, Helvetica, sans-serif" font-size="9" letter-spacing="1">SIDE A</text>
+    <g transform="translate(0 1)">
+      <path d="m741 55-1 75-24 34-7 31" fill="none" stroke="#09080d" opacity=".7" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="m740 50-1 75-24 34-7 31" fill="none" stroke="url(#needle)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="740" cy="50" r="12" fill="#4f424e" stroke="#c1a2a9" stroke-width="2"/><circle cx="740" cy="50" r="4" fill="#27222b"/>
+      <rect x="701" y="179" width="12" height="25" rx="3" transform="rotate(13 707 191)" fill="#cb979e" stroke="#654856"/>
+    </g>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g transform="translate(48 50)" stroke="#dfa5ad" stroke-width="3.3" stroke-linecap="round">
+      <path d="M1 15v7m8-15v23m8-29v36m8-26v17m8-13v8"/>
+    </g>
+    <text x="98" y="70" font-size="15" font-weight="700" letter-spacing="3.4" fill="#f3dfe1">KHAIB</text>
+    <text x="98" y="87" font-size="9" letter-spacing="2.5" fill="#bea5b0">AUDIO EDITION</text>
+    <path d="M48 134h45" stroke="#d89da6" stroke-width="2"/>
+    <text x="47" y="170" font-size="14" letter-spacing="3" fill="#c6b7c5">МУЗЫКАЛЬНЫЙ ПЛЕЕР</text>
+    <text x="42" y="236" font-size="61" letter-spacing="-2.8" font-weight="800" fill="#f4eef0">KHAIB</text>
+    <text x="43" y="301" font-size="65" letter-spacing="-2.9" font-weight="700" fill="#dfb1b8">Player</text>
+    <text x="49" y="345" font-size="18" fill="#d0beca">Твоя музыка, твой ритм.</text>
+  </g>
+  <g transform="translate(46 391)">
+    <rect width="708" height="54" rx="12" fill="#19171f" stroke="#63525d"/>
+    <circle cx="30" cy="27" r="15" fill="#d0a0aa"/><path d="m27 20 9 7-9 7z" fill="#332631"/>
+    <path d="M63 27h406" fill="none" stroke="#51424d" stroke-width="2"/>
+    <g stroke="#c9909d" stroke-width="3.5" stroke-linecap="round"><path d="M63 23v8 M71 19v16 M79 15v24 M87 22v10 M95 16v22 M103 10v34 M111 20v14 M119 17v20 M127 13v28 M135 23v8 M143 19v16 M151 11v32 M159 8v38 M167 17v20 M175 22v10 M183 11v32 M191 16v22 M199 20v14 M207 15v24 M215 12v30 M223 23v8 M231 14v26 M239 18v18 M247 21v12 M255 11v32 M263 17v20 M271 22v10 M279 15v24 M287 10v34 M295 19v16 M303 23v8 M311 16v22 M319 12v30 M327 21v12 M335 18v18"/></g>
+    <g stroke="#7d697c" stroke-width="3.5" stroke-linecap="round"><path d="M343 14v26 M351 22v10 M359 17v20 M367 12v30 M375 19v16 M383 23v8 M391 17v20 M399 21v12 M407 12v30 M415 18v18 M423 22v10 M431 15v24 M439 12v30 M447 23v8 M455 19v16 M463 16v22 M471 21v12 M479 23v8 M487 19v16 M495 24v6 M503 20v14 M511 23v8 M519 25v4"/></g>
+    <text x="676" y="31" text-anchor="end" fill="#d5b9c3" font-family="Arial, Helvetica, sans-serif" font-size="13" letter-spacing="1.5">02:14 / 03:42</text>
+  </g>
+</svg>
