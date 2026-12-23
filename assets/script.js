@@ -18,32 +18,50 @@ filterButtons.forEach(button=>button.addEventListener('click',()=>{
 
 const projectNode=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
 const projectLink=(p,cls)=>{const n=projectNode('a',cls);n.href=p.url;n.target='_blank';n.rel='noopener noreferrer';return n;};
-const projectImage=p=>{const n=projectNode('img');n.src='/assets/'+p.image;n.alt=p.name;n.loading='lazy';return n;};
+const projectImage=(p,feature)=>{
+ const n=projectNode('img');n.src='/assets/'+p.image;n.alt=feature?.alt||p.name;n.loading='lazy';
+ if(feature){n.width=800;n.height=480;n.decoding='async';}
+ return n;
+};
 (async()=>{
  try{
   const res=await fetch('/admin/projects.php',{cache:'no-store',credentials:'omit'});
   if(!res.ok)return;
   const data=await res.json(); if(!Array.isArray(data.projects))return;
   const categories={education:'ОБРАЗОВАНИЕ',cms:'CMS',games:'ИНТЕРАКТИВ',apps:'ВЕБ-ПРИЛОЖЕНИЯ'};
-  const allowed=['project1.webp','project2.webp','project3.webp','project4.webp','project-cms-dagstudio.svg','project-islam-quiz.svg','kh-only.webp'];
+  const allowed=['project1.webp','project2.webp','project3.webp','project4.webp','project-cms-dagstudio.svg','project-islam-quiz.svg','project-khaib-football.svg','project-khaib-player.svg','kh-only.webp'];
   const rows=data.projects.filter(p=>p&&['name','subtitle','description','url','image','category'].every(k=>typeof p[k]==='string')&&/^https?:\/\//i.test(p.url)&&allowed.includes(p.image)&&Object.hasOwn(categories,p.category));
   if(rows.length!==data.projects.length)return;
   const showcase=document.querySelector('.projects-showcase'),grid=document.getElementById('portfolio-grid');
   if(!showcase||!grid)return;
+  // Use the same artwork, details and calls to action as the static page.
+  // Never apply featured copy to a custom project that happens to use its image.
+  const features=new Map(Array.from(grid.querySelectorAll('.portfolio-card-feature'),card=>{
+   const cover=card.querySelector('.portfolio-image img'),link=card.querySelector('.portfolio-link');
+   return [link.href,{image:cover.getAttribute('src').split('/').pop(),category:card.dataset.category,
+    alt:cover.alt,kind:card.querySelector('.portfolio-kind').textContent.split(' / ')[1],
+    tags:card.querySelector('.project-tags'),cta:link.firstChild.textContent.trim()}];
+  }));
   const a=document.createDocumentFragment(),b=document.createDocumentFragment();
   rows.forEach((p,i)=>{
-   const no=String(i+1).padStart(2,'0');
-   const item=projectLink(p,'project-item');item.append(projectImage(p),projectNode('strong','',p.name),projectNode('span','',p.subtitle));a.append(item);
-   const card=projectNode('article','portfolio-card');card.dataset.category=p.category;card.dataset.index=no;
-   const pic=projectLink(p,'portfolio-image');pic.dataset.index=no;pic.setAttribute('aria-label','Открыть '+p.name);pic.append(projectImage(p));
-   const content=projectNode('div','portfolio-content'),link=projectLink(p,'portfolio-link');link.append(document.createTextNode('Перейти к проекту '),projectNode('span','','↗'));
-   content.append(projectNode('span','portfolio-kind',no+' / '+categories[p.category]),projectNode('h3','',p.name),projectNode('p','',p.description),link);card.append(pic,content);b.append(card);
+   const no=String(i+1).padStart(2,'0'),candidate=features.get(p.url);
+   const feature=candidate&&candidate.image===p.image&&candidate.category===p.category?candidate:null;
+   const item=projectLink(p,feature?'project-item project-item-feature':'project-item');
+   if(feature)item.setAttribute('aria-label',feature.cta+': '+p.name);
+   item.append(projectImage(p,feature),projectNode('strong','',p.name),projectNode('span','',p.subtitle));a.append(item);
+   const card=projectNode('article',feature?'portfolio-card portfolio-card-feature':'portfolio-card');card.dataset.category=p.category;card.dataset.index=no;
+   const pic=projectLink(p,'portfolio-image');pic.dataset.index=no;pic.setAttribute('aria-label',feature?feature.cta+': '+p.name:'Открыть '+p.name);pic.append(projectImage(p,feature));
+   const content=projectNode('div','portfolio-content'),link=projectLink(p,'portfolio-link');link.append(document.createTextNode((feature?.cta||'Перейти к проекту')+' '),projectNode('span','','↗'));
+   content.append(projectNode('span','portfolio-kind',no+' / '+(feature?.kind||categories[p.category])),projectNode('h3','',p.name),projectNode('p','',p.description));
+   if(feature)content.append(feature.tags.cloneNode(true));
+   content.append(link);card.append(pic,content);b.append(card);
   });
   if(!rows.length){a.append(projectNode('p','','Проекты пока не опубликованы.'));b.append(projectNode('p','','Проекты пока не опубликованы.'));}
   showcase.replaceChildren(a);grid.replaceChildren(b);
   const total=document.querySelector('.portfolio-project-total strong');if(total)total.textContent=String(rows.length).padStart(2,'0');
   const toolbar=document.querySelector('.portfolio-toolbar-label');if(toolbar)toolbar.textContent='ИЗБРАННЫЕ РАБОТЫ / '+(rows.length?'01—'+String(rows.length).padStart(2,'0'):'00');
-  (filterButtons.find(x=>x.classList.contains('active'))||filterButtons[0])?.click();
+  filterButtons.forEach(button=>{button.hidden=button.dataset.filter!=='all'&&!rows.some(p=>p.category===button.dataset.filter);});
+  (filterButtons.find(x=>!x.hidden&&x.classList.contains('active'))||filterButtons[0])?.click();
  }catch{/* static portfolio remains available */}
 })();
 

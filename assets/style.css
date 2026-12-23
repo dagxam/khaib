@@ -700,18 +700,19 @@
 }
 
 
-/* KHAIB portfolio / CMS DAGSTUDIO case */
-.project-item-cms img{
+/* Featured portfolio illustrations and project details */
+.portfolio-toolbar .filter-btn[hidden]{display:none}
+.project-item-feature img{
   border-radius:10px;
   filter:drop-shadow(0 8px 20px rgba(0,0,0,.28));
 }
-.portfolio-card-cms .portfolio-image{
+.portfolio-card-feature .portfolio-image{
   background:radial-gradient(ellipse at 50% 63%,rgba(145,90,45,.28),transparent 73%),linear-gradient(145deg,#151614,#0a0d10);
 }
-.cms-features{
+.project-tags{
   display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;
 }
-.cms-features span{
+.project-tags span{
   display:inline-flex;align-items:center;min-height:28px;padding:5px 11px;
   border:1px solid rgba(220,161,98,.32);
   border-radius:999px;
@@ -720,14 +721,14 @@
   font-size:10px;line-height:1.4;
   letter-spacing:.015em;
 }
-.portfolio-card-cms .portfolio-image img{
+.portfolio-card-feature .portfolio-image img{
   max-width:530px;
   filter:drop-shadow(0 14px 24px rgba(0,0,0,.32));
 }
 @media(max-width:760px){
-  .cms-features{gap:6px}
-  .cms-features span{font-size:10px;padding:5px 9px}
-  .project-item-cms img{border-radius:7px}
+  .project-tags{gap:6px}
+  .project-tags span{font-size:10px;padding:5px 9px}
+  .project-item-feature img{border-radius:7px}
 }
 
 /* Editable copy and online brief form */
